@@ -43,7 +43,22 @@ REQUIRED_COMMAND_KEYS = {
 
 # Command types implemented so far. Everything else is rejected as unsupported
 # rather than silently ignored.
-IMPLEMENTED_TYPES = {"set_doctrine", "set_power_priority"}
+IMPLEMENTED_TYPES = {
+    "set_doctrine",
+    "set_power_priority",
+    "dispatch_shipment",
+    "cancel_shipment",
+    "reroute_shipment",
+}
+
+
+class CommandRejected(Exception):
+    """Raised by handlers to reject a well-formed command with a protocol code."""
+
+    def __init__(self, code: str, detail: str) -> None:
+        super().__init__(detail)
+        self.code = code
+        self.detail = detail
 
 
 def canonical(payload: Any) -> str:
@@ -124,6 +139,11 @@ PAYLOAD_RULES: dict[str, PayloadRules] = {
         required={"district_id": str, "policy": str},
         enums={"policy": {"balanced", "critical_first"}},
     ),
+    "dispatch_shipment": PayloadRules(
+        required={"contract_id": str, "vehicle_id": str, "route_id": str, "quantity": int}
+    ),
+    "cancel_shipment": PayloadRules(required={"shipment_id": str}),
+    "reroute_shipment": PayloadRules(required={"shipment_id": str, "route_id": str}),
 }
 
 

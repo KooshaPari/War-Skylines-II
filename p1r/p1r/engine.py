@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from . import commands as C
+from .freight import FreightError, FreightService
 from .inventory import Store
 from .ledger import Ledger, Posting
 from .profile import Profile
@@ -35,6 +36,9 @@ class P1Engine:
         }
         self.ledger = Ledger()
         self.store = Store(profile.goods)
+        self.freight = FreightService(profile, self.store, self.ledger)
+        self.closed_edges: set[str] = set()
+        self.events: list[dict[str, Any]] = []
         self._seen: dict[str, tuple[str, C.Result]] = {}
         self._history: list[dict[str, Any]] = []
 
@@ -77,6 +81,12 @@ class P1Engine:
 
     def invariant_problems(self) -> list[str]:
         problems = list(self.ledger.check_balanced())
+        escrow = sum(
+            self.ledger.balance(owner, "escrow")
+            for owner in self._ledger_owners()
+        )
+        if escrow != 0:
+            problems.append(f"escrow is not cleared: {escrow}")
         # Inventory asset value must equal the sum of lot values per owner.
         owners = {lot.owner_id for lot in self.store.lots}
         for owner in sorted(owners):
@@ -87,6 +97,9 @@ class P1Engine:
                     f"{owner}: inventory account {book} != lot value {actual}"
                 )
         return problems
+
+    def _ledger_owners(self) -> set[str]:
+        return {owner for owner, _account in self.ledger._balances}
 
     # -- command admission ----------------------------------------------
 
@@ -137,7 +150,12 @@ class P1Engine:
         if payload_error:
             return self._result(command_id, C.REJECTED, C.INVALID_COMMAND, payload_error)
 
-        outcome = self._apply(command_type, command["payload"])
+        try:
+            outcome = self._apply(command_type, command["payload"])
+        except C.CommandRejected as rejection:
+            return self._result(
+                command_id, C.REJECTED, rejection.code, rejection.detail
+            )
         self.revision += 1
         result = self._result(
             command_id, C.ACCEPTED, C.OK, "", effects=outcome.effects
@@ -169,6 +187,56 @@ class P1Engine:
             return ApplyOutcome(
                 {"power_policy": {"district": district, "from": previous, "to": payload["policy"]}}
             )
+        if command_type == "dispatch_shipment":
+            try:
+                shipment = self.freight.dispatch(
+                    contract_id=payload["contract_id"],
+                    vehicle_id=payload["vehicle_id"],
+                    route_id=payload["route_id"],
+                    quantity=payload["quantity"],
+                    tick=self.tick,
+                    closed_edges=self.closed_edges,
+                )
+            except FreightError as exc:
+                raise C.CommandRejected(exc.code, exc.detail) from exc
+            return ApplyOutcome(
+                {
+                    "shipment": {
+                        "id": shipment.id,
+                        "vehicle": shipment.vehicle_id,
+                        "driver": shipment.driver_id,
+                        "quantity": shipment.quantity,
+                        "escrow_minor": shipment.escrow_minor,
+                        "path": shipment.edge_path,
+                        "remaining_ticks": shipment.remaining_ticks,
+                    }
+                }
+            )
+        if command_type == "cancel_shipment":
+            try:
+                shipment = self.freight.cancel(payload["shipment_id"], self.tick)
+            except FreightError as exc:
+                raise C.CommandRejected(exc.code, exc.detail) from exc
+            return ApplyOutcome({"cancelled": shipment.id})
+        if command_type == "reroute_shipment":
+            try:
+                shipment = self.freight.reroute(
+                    payload["shipment_id"],
+                    payload["route_id"],
+                    closed_edges=self.closed_edges,
+                    tick=self.tick,
+                )
+            except FreightError as exc:
+                raise C.CommandRejected(exc.code, exc.detail) from exc
+            return ApplyOutcome(
+                {
+                    "shipment": {
+                        "id": shipment.id,
+                        "path": shipment.edge_path,
+                        "escrow_minor": shipment.escrow_minor,
+                    }
+                }
+            )
         raise ValueError(f"unhandled command {command_type}")
 
     def _result(
@@ -191,10 +259,12 @@ class P1Engine:
 
     # -- time -----------------------------------------------------------
 
-    def advance(self, ticks: int = 1) -> None:
+    def advance(self, ticks: int = 1, closures: dict[int, set[str]] | None = None) -> None:
         for _ in range(ticks):
             self.tick += 1
             self.revision += 1
+            self.closed_edges = set((closures or {}).get(self.tick, set()))
+            self.events.extend(self.freight.advance_tick(self.tick, self.closed_edges))
 
     @property
     def history(self) -> tuple[dict[str, Any], ...]:

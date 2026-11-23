@@ -11,7 +11,7 @@ cd p1r
 py -3 -m unittest discover -s tests -t .
 ```
 
-51 tests, under a second, no network.
+72 tests, under a second, no network.
 
 ## Layout
 
@@ -24,6 +24,7 @@ py -3 -m unittest discover -s tests -t .
 | `p1r/services.py` | Power allocation, water pumping and reservoir, clinic backup, health service |
 | `p1r/commands.py` | Command envelope and result shapes matching `p1-protocol-v1.schema.json` |
 | `p1r/engine.py` | Genesis, tick state, command admission, idempotency, snapshots |
+| `p1r/freight.py` | Contracts, vehicles, drivers, route graph, quotes, transit custody, closures, reroute, cancellation |
 | `p1r/data/P1_PROFILE.json` | Canonical profile from the V2 bundle, unmodified |
 
 ## What is proven today
@@ -42,11 +43,19 @@ py -3 -m unittest discover -s tests -t .
 | Health | Treatment fraction is the minimum of medicine, staff, clinic power and water |
 | F3 oracle | The profile's F3 micro-oracle reproduces exactly, tick for tick |
 | Commands | Envelope validation, version and city checks, idempotent replay, payload-conflict rejection, stale revision, past tick, unsupported type |
+| Routes | Shortest-ticks path selection with stable tie-break; heavy and light fleets respect slot capacity per edge |
+| Freight custody | Cargo leaves source availability into vehicle custody and is credited at the destination exactly once |
+| Freight quotes | Handling plus outbound and return fuel plus driver hours, reserved as escrow before dispatch |
+| No teleporting | A vehicle must travel from its actual node; reposition ticks are part of the shipment |
+| Closures | A closed edge holds the shipment and stops its travel clock; F1 reproduces exactly (open arrival tick 2, delayed arrival tick 4) |
+| Drivers | One per travelling vehicle, released on return, removed by strike |
+| Freight settlement | Goods enter buyer inventory at cost, markup and freight are expenses, seller recognises revenue and COGS, escrow clears to zero |
+| Cancellation | Before departure restores stock and releases all escrow |
 
 ## What is not built yet
 
 - Production jobs: labor reservation, work points per tick, WIP and cost allocation.
-- Freight: contracts, vehicles, drivers, routes, transit custody, closures and reroute.
+- Freight: per-direction capacity pools, vehicle condition effects, loss and partial-delivery remedies.
 - Households: demand, purchases, care billing, access by delivery rather than citywide stock.
 - Departments, mandates, delegation and political consequences.
 - Threats, defense procurement and casualty effects on the economy.

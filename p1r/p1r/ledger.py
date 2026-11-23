@@ -14,6 +14,7 @@ INVENTORY = "inventory"
 EQUIPMENT = "equipment"
 OPENING_EQUITY = "opening_equity"
 PAYABLE = "payable"
+ESCROW = "escrow"
 RECEIVABLE = "receivable"
 REVENUE = "revenue"
 EXPENSE = "expense"
@@ -28,6 +29,7 @@ ACCOUNT_KINDS = {
     EQUIPMENT,
     OPENING_EQUITY,
     PAYABLE,
+    ESCROW,
     RECEIVABLE,
     REVENUE,
     EXPENSE,
