@@ -11,7 +11,7 @@ cd p1r
 py -3 -m unittest discover -s tests -t .
 ```
 
-72 tests, under a second, no network.
+107 tests, under a second, no network (Python 3.14 on Windows, 2026-11-24).
 
 ## Layout
 
@@ -25,6 +25,9 @@ py -3 -m unittest discover -s tests -t .
 | `p1r/commands.py` | Command envelope and result shapes matching `p1-protocol-v1.schema.json` |
 | `p1r/engine.py` | Genesis, tick state, command admission, idempotency, snapshots |
 | `p1r/freight.py` | Contracts, vehicles, drivers, route graph, quotes, transit custody, closures, reroute, cancellation |
+| `p1r/production.py` | Labor reservation, power-scaled work, payroll, WIP and output costing |
+| `p1r/projects.py` | Recovery-project inputs, escrow, staged installation, inspection and cancellation |
+| `p1r/households.py` | Food access and purchase settlement, care billing/escalation, service-driven displacement |
 | `p1r/data/P1_PROFILE.json` | Canonical profile from the V2 bundle, unmodified |
 
 ## What is proven today
@@ -51,16 +54,54 @@ py -3 -m unittest discover -s tests -t .
 | Drivers | One per travelling vehicle, released on return, removed by strike |
 | Freight settlement | Goods enter buyer inventory at cost, markup and freight are expenses, seller recognises revenue and COGS, escrow clears to zero |
 | Cancellation | Before departure restores stock and releases all escrow |
+| Production | Inputs consumed once, labor reserved only while active, power-scaled work, payroll pauses on liquidity failure, WIP closes into FIFO-costed outputs |
+| Recovery projects | F2 oracle: 200 credits escrow, four install hours, condition changes only after inspection, cancellation after two hours spends 80 credits and returns the balance |
+| Household food | Purchases are demand-, delivery-, cash- and stock-bounded; FIFO-costed stock and the seller's inventory account stay reconciled |
+| Care and displacement | Care bills only completed treatments from household cash or funded emergency escrow; untreated backlog escalates; displacement/return thresholds and cap are exercised |
 
-## What is not built yet
+## Scope boundary and remaining work
 
-- Production jobs: labor reservation, work points per tick, WIP and cost allocation.
+These checks establish offline P1-R semantic behavior only. They do not demonstrate integration
+with or execution inside the War Skylines II game executable (P1-H), nor deployment or runtime
+compatibility with the game.
+
+| Acceptance area | Mapping and evidence | Result |
+|---|---|---|
+| Cross-cutting P1-R contract | `docs/GAP_MATRIX.md` maps offline P1-R to AC-02..AC-06 and AC-09..AC-14; this repository's profile, inventory, ledger, services, freight, production, projects and household tests exercise those prototype rules. The matrix does not assign feature-specific AC IDs to production/projects/households. | Offline contract checks: PASS (107 tests) |
+| Production contract | `tests/test_production.py`: input preflight/no partial consumption, duplicate-job rejection, labor shortage, power thresholds/scaling, payroll and liquidity pause, completion/output/WIP costing, cancellation. | PASS (12 tests) |
+| Recovery-project contract | `tests/test_projects.py`: unknown spec, missing input, F2 escrow/install/inspection/cancel oracle, unavailable crew stall and balances. | PASS (8 tests) |
+| Household contract | `tests/test_households.py`: delivered/demand/cash/stock caps, FIFO-costed seller inventory and COGS, atomic no-stock behavior, care affordability/escrow/capacity/escalation, displacement thresholds/cap/return. | PASS (15 tests) |
+| War Skylines II game executable integration (P1-H) | No game binding or executable acceptance harness is part of this offline prototype. | **NOT_RUN** |
+
+### Contract rule-to-test traceability
+
+The repository does not define individual feature-level acceptance IDs for production,
+recovery projects or households. The broad AC ranges above are the P1-R scope stated by
+`docs/GAP_MATRIX.md`; the following trace maps the concrete prototype rules to named tests.
+
+| Contract rule | Named check(s) | Observed |
+|---|---|---|
+| Production consumes inputs once; missing input or labor does not create a job or WIP | `test_production.StartTests.test_start_consumes_inputs_once_and_opens_wip`, `test_missing_inputs_rejected_before_consuming_anything`, `test_labor_shortage_rejected` | PASS |
+| One active job per firm; power gates/scales work; payroll is paid only for active work; liquidity failure pauses | `test_second_job_on_same_firm_rejected`, `test_low_power_pauses_without_progress`, `test_partial_power_scales_work`, `test_payroll_is_paid_per_active_tick`, `test_unfunded_firm_pauses_with_liquidity_exception` | PASS |
+| Completion converts WIP into costed output; cancellation closes job state | `test_production.ProgressTests.test_full_power_completes_in_two_ticks`, `test_production.*cancel*` | PASS |
+| F2 recovery project escrow/install/inspection/cancel timing and exact settlement | `test_projects.F2OracleTests.test_condition_only_improves_after_inspection`, `test_full_run_spends_exactly_the_escrow`, `test_cancel_after_two_install_ticks_refunds_the_rest`, `test_cancel_before_any_work_refunds_everything` | PASS |
+| Project preconditions reject unknown spec/missing material; unavailable crew stalls | `test_projects.StartTests.test_unknown_spec_rejected`, `test_missing_transformer_rejected_before_any_change`, `test_projects.F2OracleTests.test_crew_unavailable_stalls_without_spen...` | PASS |
+| Household food purchase is limited by demand, delivered quantity, buyer cash and actual seller stock; FIFO COGS keeps inventory value reconciled | `test_households.FoodTests.test_full_delivery_gives_full_access`, `test_partial_delivery_lowers_access`, `test_no_delivery_means_no_purchase`, `test_unaffordable_household_does_not_get_free_food`, `test_delivery_claim_cannot_exceed_stock_or_bill_unavailable_food` | PASS |
+| A stale/no-stock delivery claim does not charge buyer or seller; inventory invariant remains sound after purchase | `test_claimed_delivery_without_seller_stock_is_not_billed`, `test_full_delivery_gives_full_access`, `test_delivery_claim_cannot_exceed_stock_or_bill_unavailable_food` | PASS |
+| Care bills only treated cases, enforces capacity/affordability and emergency escrow, escalates untreated cases | `test_billing_happens_only_for_treated_cases`, `test_capacity_caps_treated_cases`, `test_untreated_backlog_escalates`, `test_emergency_care_needs_funded_escrow` | PASS |
+| Displacement starts after sustained low service, is capped, and return requires sustained recovery | `test_displacement_begins_after_four_low_hours`, `test_displacement_is_capped`, `test_return_requires_four_recovered_hours`, `test_moderate_service_resets_counters` | PASS |
+| Engine command/revision/invariant integration and existing system regressions | `tests/test_engine.py` (16 tests), complete suite `python -m unittest discover -s tests -t .` | PASS (107 total) |
+
+- Production command admission is not yet integrated with the engine command envelope.
 - Freight: per-direction capacity pools, vehicle condition effects, loss and partial-delivery remedies.
-- Households: demand, purchases, care billing, access by delivery rather than citywide stock.
 - Departments, mandates, delegation and political consequences.
 - Threats, defense procurement and casualty effects on the economy.
 - Save envelope, checksum and replay log persistence.
 - The remaining 17 command types from the protocol schema.
+
+Validation on 2026-11-24: focused household, production and project suites passed (15, 12,
+and 8 tests respectively). The full P1-R suite passed 107 tests with
+`python -m unittest discover -s tests -t .` from this directory.
 
 ## Design rules held here
 

@@ -15,6 +15,7 @@ from .freight import FreightError, FreightService
 from .inventory import Store
 from .ledger import Ledger, Posting
 from .profile import Profile
+from .production import ProductionService
 
 CITY_ID = "civitas.p1:city/metropolis_under_strain"
 
@@ -37,6 +38,7 @@ class P1Engine:
         self.ledger = Ledger()
         self.store = Store(profile.goods)
         self.freight = FreightService(profile, self.store, self.ledger)
+        self.production = ProductionService(profile, self.store, self.ledger)
         self.closed_edges: set[str] = set()
         self.events: list[dict[str, Any]] = []
         self._seen: dict[str, tuple[str, C.Result]] = {}
@@ -81,15 +83,15 @@ class P1Engine:
 
     def invariant_problems(self) -> list[str]:
         problems = list(self.ledger.check_balanced())
-        escrow = sum(
-            self.ledger.balance(owner, "escrow")
-            for owner in self._ledger_owners()
-        )
-        if escrow != 0:
-            problems.append(f"escrow is not cleared: {escrow}")
+        for owner in self._ledger_owners():
+            for account in ("escrow", "escrow/health"):
+                held = self.ledger.balance(owner, account)
+                if held < 0:
+                    problems.append(f"{owner}.{account} escrow is negative: {held}")
         # Inventory asset value must equal the sum of lot values per owner.
         owners = {lot.owner_id for lot in self.store.lots}
         for owner in sorted(owners):
+            # Work in progress is deliberately excluded: it has no lot yet.
             book = self.ledger.balance(owner, "inventory")
             actual = self.store.value_minor(owner)
             if book != actual:
@@ -265,6 +267,7 @@ class P1Engine:
             self.revision += 1
             self.closed_edges = set((closures or {}).get(self.tick, set()))
             self.events.extend(self.freight.advance_tick(self.tick, self.closed_edges))
+            self.events.extend(self.production.advance_tick(self.tick))
 
     @property
     def history(self) -> tuple[dict[str, Any], ...]:

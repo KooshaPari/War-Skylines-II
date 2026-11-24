@@ -12,6 +12,7 @@ from dataclasses import dataclass
 CASH = "cash"
 INVENTORY = "inventory"
 EQUIPMENT = "equipment"
+WIP = "work_in_progress"
 OPENING_EQUITY = "opening_equity"
 PAYABLE = "payable"
 ESCROW = "escrow"
@@ -22,11 +23,13 @@ EQUITY = "equity"
 FUND_OPERATING = "fund/operating"
 FUND_CAPITAL = "fund/capital"
 FUND_EMERGENCY = "fund/emergency"
+ESCROW_HEALTH = "escrow/health"
 
 ACCOUNT_KINDS = {
     CASH,
     INVENTORY,
     EQUIPMENT,
+    WIP,
     OPENING_EQUITY,
     PAYABLE,
     ESCROW,
@@ -37,6 +40,7 @@ ACCOUNT_KINDS = {
     FUND_OPERATING,
     FUND_CAPITAL,
     FUND_EMERGENCY,
+    ESCROW_HEALTH,
 }
 
 # Balance-sheet sign convention: assets are positive, everything else negative.
@@ -44,10 +48,12 @@ _ASSET_ACCOUNTS = {
     CASH,
     INVENTORY,
     EQUIPMENT,
+    WIP,
     RECEIVABLE,
     FUND_OPERATING,
     FUND_CAPITAL,
     FUND_EMERGENCY,
+    ESCROW_HEALTH,
 }
 
 
