@@ -1,0 +1,43 @@
+{
+  "generator": "gltfpack 1.3",
+  "note": "Regenerated 2026-11-24 from out/t72b/lod_vox_10000/lod_10000.glb, which is built from assets/sketchfab/t72b_tank_only.glb by pipeline/repair_ladder2_2026_11_24.py. The previous t72b_10k.glb was a packed 76,245-triangle copy of a source scene and violated the 10,000-triangle ceiling in BRIEF.md.",
+  "command": "tools\\gltfpack\\gltfpack.exe -i out\\t72b\\lod_vox_10000\\lod_10000.glb -o out\\t72b\\gltfpack\\t72b_10k.glb -cc",
+  "source_glb": "out/t72b/lod_vox_10000/lod_10000.glb",
+  "source_glb_bytes": 4438660,
+  "output_glb_bytes": 3102824,
+  "independent_blender_tris": 9997,
+  "independent_blender_verts": 29191,
+  "counted_by": "blender_count_all.py (bmesh triangulation, no accessor trust)",
+  "budget_ceiling": 10000,
+  "budget_ok": true,
+  "correction_2026_11_25": {
+    "why": "The four byte/triangle figures above describe a build that has since been superseded. The voxel ladder was re-exported at 08:57-09:08 on 2026-11-24 and gltfpack was re-run at 09:05, after this record was written at 07:38. The record was left in place and corrected here rather than edited, matching the superseded_by convention used in T72B_REPORT.md section 8.",
+    "superseded_fields": [
+      "source_glb_bytes (4,438,660 -> 5,147,448)",
+      "output_glb_bytes (3,102,824 -> 3,800,924)",
+      "independent_blender_tris (9997 -> 9999)",
+      "independent_blender_verts (29191 -> 29221)"
+    ],
+    "shipped_source_glb_bytes": 5147448,
+    "shipped_output_glb_bytes": 3800924,
+    "shipped_output_sha256": "41848acecf1c11a9751e61419864da91c707660eeaa2a800631f03321dc07d6e",
+    "reproduced_2026_11_25": {
+      "command": "tools\\gltfpack\\gltfpack.exe -i out\\t72b\\lod_vox_10000\\lod_10000.glb -o <tmp>\\repro_10k.glb -cc",
+      "output_bytes": 3800924,
+      "output_sha256": "41848acecf1c11a9751e61419864da91c707660eeaa2a800631f03321dc07d6e",
+      "verdict": "byte-identical to the shipped file, so the shipped t72b_10k.glb is exactly reproducible from the shipped source with the recorded command"
+    },
+    "shipped_counts_measured_2026_11_25": {
+      "triangles": 9999,
+      "vertices": 29221,
+      "method": "three.js r187 GLTFLoader (with the meshopt decoder), @gltf-transform/core NodeIO, Khronos glTF-Validator and blender_count_all.py; all four agree",
+      "evidence": [
+        "out/t72b/consumer_validation/validator_summary.json",
+        "out/t72b/consumer_validation/three_loader.json",
+        "out/t72b/consumer_validation/gltf_transform.json",
+        "logs/blender_counts_consumer_2026_11_24.txt"
+      ]
+    },
+    "budget_ceiling_still_ok": true
+  }
+}

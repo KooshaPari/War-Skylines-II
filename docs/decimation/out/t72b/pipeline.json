@@ -1,0 +1,76 @@
+{
+ "source": "assets/sketchfab/t72b_tank_only.glb",
+ "high_tris": 1300098,
+ "high_verts": 912139,
+ "lod": {
+  "10000": {
+   "tris": 10000,
+   "verts": 5345,
+   "decimate": {
+    "requested": 10000,
+    "source_tris": 1300021,
+    "iterations": 1,
+    "ratio": 0.007692,
+    "result_tris": 10000
+   },
+   "uv": {
+    "existing_uvs": [],
+    "uv_source": "smart_uv_project",
+    "bake_uv": "UVBake"
+   },
+   "bake": {
+    "cage_extrusion": 0.252087,
+    "max_ray_distance": 6.302172,
+    "seconds": 3.71,
+    "sentinel_fraction": 0.0,
+    "samples": 1
+   },
+   "export": {
+    "dir": "out\\t72b\\lod_10000",
+    "glb": "out\\t72b\\lod_10000\\lod_10000.glb",
+    "glb_bytes": 5176304,
+    "fbx": "out\\t72b\\lod_10000\\lod_10000.fbx",
+    "fbx_bytes": 5981612,
+    "textures": [
+     {
+      "name": "T72B_10000_normal",
+      "path": "out\\t72b\\lod_10000\\tex\\T72B_10000_normal.png",
+      "bytes": 4175142,
+      "size": [
+       2048,
+       2048
+      ]
+     }
+    ],
+    "texture_bytes": 4175142
+   },
+   "renders": [
+    "E:\\koosh\\Agents\\scratch\\cs2-decimation-proof\\out\\t72b\\renders\\T72B_10000_34front.png",
+    "E:\\koosh\\Agents\\scratch\\cs2-decimation-proof\\out\\t72b\\renders\\T72B_10000_side.png",
+    "E:\\koosh\\Agents\\scratch\\cs2-decimation-proof\\out\\t72b\\renders\\T72B_10000_rear.png"
+   ]
+  }
+ },
+ "errors": [],
+ "welded_tris": 1300021,
+ "welded_verts": 652789,
+ "provenance_correction": {
+  "corrected_on": "2026-11-24",
+  "defect": "source file label and welded-triangle count were attributed to the wrong asset",
+  "was": {
+   "source": "assets/sketchfab/t72b_destroyed.glb",
+   "high_tris": 1300021
+  },
+  "is": {
+   "source": "assets/sketchfab/t72b_tank_only.glb",
+   "imported_tris": 1300098,
+   "welded_tris": 1300021,
+   "weld_threshold": 0.0001,
+   "note": "1,300,021 is tank_only AFTER merge-by-distance 0.0001, not destroyed",
+   "t72b_destroyed_tris": 1479562
+  },
+  "evidence": "out/t72b_10k_tankonly.log: 'IMPORTED tris=1300098' then 'WELDED tris=1300021'; blender_count_all.py reads 1,479,562 for t72b_destroyed.glb and 1,300,098 for t72b_tank_only.glb"
+ },
+ "superseded_by": "out/t72b/pipeline_repair2_2026_11_24.json",
+ "superseded_reason": "collapse 10k only, pre-repair pipeline; see REPAIR_2026-11-24.md"
+}
