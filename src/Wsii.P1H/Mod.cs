@@ -47,6 +47,8 @@ namespace Wsii.P1H
 
                 updateSystem.UpdateAt<AutoLoadSystem>(SystemUpdatePhase.LateUpdate);
                 Log("system-registered AutoLoadSystem phase=LateUpdate");
+
+                StructuralPatches.Install();
             }
             catch (Exception ex)
             {
@@ -58,6 +60,7 @@ namespace Wsii.P1H
 
         public void OnDispose()
         {
+            StructuralPatches.Uninstall();
             Log("OnDispose");
         }
 
