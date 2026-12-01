@@ -1,0 +1,46 @@
+﻿git : warning: in the working copy of 'E:\koosh\Agents\scratch\wsii-src-build\WSII40\WarSkylinesII.csproj', LF will be 
+replaced by CRLF the next time Git touches it
+At line:1 char:320
++ ... oding UTF8; git diff --no-index -- 'C:\Users\koosh\Agents\scratch\wsi ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (warning: in the... Git touches it:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+diff --git "a/C:\\Users\\koosh\\Agents\\scratch\\wsii-orig\\WarSkylinesII.csproj.orig" "b/E:\\koosh\\Agents\\scratch\\wsii-src-build\\WSII40\\WarSkylinesII.csproj"
+index 27e917e..cf487d7 100644
+--- "a/C:\\Users\\koosh\\Agents\\scratch\\wsii-orig\\WarSkylinesII.csproj.orig"
++++ "b/E:\\koosh\\Agents\\scratch\\wsii-src-build\\WSII40\\WarSkylinesII.csproj"
+@@ -15,6 +15,10 @@
+     <FileVersion>0.1.1.47</FileVersion>
+     <InformationalVersion>0.1.1.47-placement-hotfix.20260924</InformationalVersion>
+     <CustomManagedPath></CustomManagedPath>
++    <!-- Harmony 2.2 assembly that the modding toolchain's post-processor resolves. The 2.1 MB
++         Mods\.CivicSurvival copy cannot be hashed by the Burst pipeline (BadImageFormatException),
++         so this is the reference the green build uses. Override with -p:HarmonyDll=... to relocate. -->
++    <HarmonyDll Condition="'$(HarmonyDll)' == ''">C:\Program Files (x86)\Steam\steamapps\common\Cities Skylines II\BepInEx\core\0Harmony.dll</HarmonyDll>
+     <CsiiToolPath>$([System.Environment]::GetEnvironmentVariable('CSII_TOOLPATH', 'EnvironmentVariableTarget.User'))</CsiiToolPath>
+     <CsiiToolPath Condition="'$(CsiiToolPath)' == ''">$([System.Environment]::GetEnvironmentVariable('CSII_TOOLPATH', 'EnvironmentVariableTarget.Process'))</CsiiToolPath>
+   </PropertyGroup>
+@@ -75,6 +79,22 @@
+     <Reference Include="UnityEngine.CoreModule"><Private>false</Private></Reference>
+     <Reference Include="UnityEngine.AudioModule"><Private>false</Private></Reference>
+     <Reference Include="UnityEngine.ImageConversionModule"><Private>false</Private></Reference>
++    <!-- One Harmony reference, Private=false, so no duplicate Harmony is emitted into the mod
++         folder. net472 or a non-hashable 0Harmony produces CS0246/MSB3274 or a Burst hashing
++         failure, so the property above is the single source of truth. -->
++    <Reference Include="0Harmony">
++      <HintPath>$(HarmonyDll)</HintPath>
++      <Private>false</Private>
++    </Reference>
++  </ItemGroup>
++
++  <!-- 0.2.0 single-entry merge: the WsiiP1H systems and the four-prefix structural guard are
++       compiled into this assembly so the deployment ships one mod folder instead of three.
++       The toolchain restores with EnableDefaultCompileItems=false, so these are explicit. -->
++  <ItemGroup>
++    <!-- Sources under WsiiMerge are picked up by the SDK default compile items; only the fixture
++         needs an explicit embedded-resource entry so the logical name matches FixtureResource. -->
++    <EmbeddedResource Include="WsiiMerge\fixtures\commands.txt" LogicalName="Wsii.P1H.commands.txt" />
+   </ItemGroup>
+ 
+   <ItemGroup>
