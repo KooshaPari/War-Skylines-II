@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -48,7 +48,7 @@ namespace Wsii.P1H
                 updateSystem.UpdateAt<AutoLoadSystem>(SystemUpdatePhase.LateUpdate);
                 Log("system-registered AutoLoadSystem phase=LateUpdate");
 
-                StructuralPatches.Install();
+                StructuralGuard.Install();
             }
             catch (Exception ex)
             {
@@ -60,7 +60,7 @@ namespace Wsii.P1H
 
         public void OnDispose()
         {
-            StructuralPatches.Uninstall();
+            StructuralGuard.Uninstall();
             Log("OnDispose");
         }
 
