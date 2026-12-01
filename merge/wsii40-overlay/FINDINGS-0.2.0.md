@@ -48,8 +48,28 @@ It was not a wasted load. Two defects that no static check could have found:
    appearing healthy. The two it missed are the `GroundInvasion` pair, which is exactly where the
    0.1.1.50 crash starts (`LoadDefenses`).
 
-## Consequence for the one-entry goal
+## Offline verification of the fix that is possible
 
+The overload selection was executed outside the game against the real runtime assembly: loading
+`0Harmony 2.3.3.0` from `.CivicSurvival` and invoking `Wsii.P1H.StructuralGuard.ResolvePatchMethod`
+via reflection returns the five-parameter overload with `prefix` in position 1:
+
+```
+selected overload arity=5
+   MethodBase original
+   HarmonyMethod prefix
+   HarmonyMethod postfix
+   HarmonyMethod transpiler
+   HarmonyMethod finalizer
+```
+
+That is the same overload the earlier build failed to bind, so the `MissingMethodException` cannot
+recur. What cannot be checked offline is patch application itself: loading the 50 MB vendor assembly
+in a plain PowerShell host hangs before any patch runs, because its Unity/Burst module initialisers
+expect the game runtime. Real coverage of `patched method count: 4` therefore requires one in-game
+load, and nothing else in this repository should be treated as evidence for it.
+
+## Consequence for the one-entry goal
 Merging guard and P1H into WarSkylinesII is **blocked on obtaining the 0.1.1.50 (or later) source**.
 Do not repeat this build against the 0.1.1.47 archive and deploy it.
 
