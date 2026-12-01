@@ -23,7 +23,20 @@ Location: `%LocalLow%\Colossal Order\Cities Skylines II\Mods\`
 | Folder | files | bytes | notes |
 | --- | --- | --- | --- |
 | `WsiiGuard` | 3 | 14,053 | `WsiiGuard.dll` fcaa21b9, `mod.json` 07f84fd5, `guard.log` 35618e80 |
-| `WsiiP1H` | 5 | 521,755 | `WsiiP1H.dll` 5eb6cf6f, `mod.json` cf3285fb, `commands.txt` 9deab93b, `p1h.log` 6c1ae831, `autoload.flag` empty |
+| `WsiiP1H` | 5 | 521,755 | `WsiiP1H.dll` 5eb6cf6f, `mod.json` cf3285fb, `commands.txt` 9deab93b, `p1h.log` 6c1ae831, `autoload.flag` removed 2026-12-01T13:24Z to avoid a double auto-load |
+
+## Duplicate-registration hazard before the proof load
+
+While the three folders coexist, a launch registers the same systems twice: the merged assembly
+hosts `P1HProbeSystem`, `P1HMenuProbeSystem` and `AutoLoadSystem` while the old `WsiiP1H` assembly
+registers its own copies, and both `WsiiGuard` and the merged guard patch the same four methods.
+Two `AutoLoadSystem` instances racing to load a save would muddy or break the proof load.
+
+Mitigation applied: `autoload.flag` exists only in `Mods\WarSkylinesII`, and the one in
+`Mods\WsiiP1H` was removed. The old mods therefore stay loaded but inert on the auto-load path, so
+the evidence that appears under `Mods\WarSkylinesII` is attributable to the merged assembly alone.
+Duplicate guard patches are harmless because the prefix returns false either way, and
+`patched method count: 4` is asserted per log file.
 
 ## Precondition that is still outstanding
 
