@@ -1,0 +1,56 @@
+# Pending retirement: WsiiGuard and WsiiP1H
+
+Status: **NOT YET EXECUTED.** This is the tombstone record required before the deletion, written so
+the deletion is a single verified step rather than an improvised one.
+
+## Why these two folders exist
+
+Both were separate mod entries created while the crash guard and the P1H probe were being proven
+in isolation. Since 2026-12-01 both are compiled into the `WarSkylinesII` assembly:
+
+- `WsiiGuard` -> `Wsii.P1H.Guard` (four named prefixes, no finalizer, no transpiler)
+- `WsiiP1H` -> `Wsii.P1H.P1HHost`, `CommandLedger`, `PhaseProbeSystem`, `AutoLoadSystem`
+
+The merged build was verified locally: `Build succeeded. 0 Warning(s) 0 Error(s)`,
+`WarSkylinesII.dll` 50,821,632 bytes, one `IMod` in the assembly, `Wsii.P1H.commands.txt` embedded,
+offline semantics all green with fixture `8 lines / 2 accepted / 1 replayed / 5 rejected`.
+Deployed at SHA-256 `550b6b0d9360408c7b443f655ff919ed65f7098a407f976563ec0c19d637cebe`.
+
+## Fingerprints at time of writing
+
+Location: `%LocalLow%\Colossal Order\Cities Skylines II\Mods\`
+
+| Folder | files | bytes | notes |
+| --- | --- | --- | --- |
+| `WsiiGuard` | 3 | 14,053 | `WsiiGuard.dll` fcaa21b9, `mod.json` 07f84fd5, `guard.log` 35618e80 |
+| `WsiiP1H` | 5 | 521,755 | `WsiiP1H.dll` 5eb6cf6f, `mod.json` cf3285fb, `commands.txt` 9deab93b, `p1h.log` 6c1ae831, `autoload.flag` empty |
+
+## Precondition that is still outstanding
+
+The merged assembly has **not loaded yet**. Assemblies load at game start, and the running process
+still holds the pre-merge code. Retirement requires a load that produces:
+
+- `Mods\WarSkylinesII\guard.log` containing `patched method count: 4`
+- `Mods\WarSkylinesII\p1h.log` containing `accepted=2 replayed=1 rejected=5 lines=8`
+- no `[CRITICAL]`, `NullReferenceException`, `InvalidProgramException` or `MissedDependenciesError`
+  in `Player.log` during that load
+
+Do not delete either folder before that evidence exists, otherwise a broken merge leaves no working
+guard and the 0.1.1.50 crash path returns unguarded.
+
+## Verified rollback
+
+`E:\koosh\Agents\scratch\wsii-src-build\archive\WarSkylinesII-0.1.1.47-shipped.dll` hashes to
+`a4c89aac1972cabd8ecff1e8a7b2b117816252fe5e0a0e83fb8f7956a5a08252`, identical to the deployed dll
+before the merge. Copying it back over `Mods\WarSkylinesII\WarSkylinesII.dll` restores the
+pre-merge state exactly. The three Burst companions (`_win_x86_64.dll`, `_linux_x86_64.so`,
+`_mac_x86_64.bundle`) are archived beside it.
+
+## Execution once the precondition is met
+
+1. Confirm the three log lines above, in the same load.
+2. Record the retirement here with a timestamp and the confirming log excerpt.
+3. Delete `Mods\WsiiGuard` and `Mods\WsiiP1H`.
+4. Verify `content_load.json` no longer references either id (surgical string removal only, valid
+   JSON, entry count asserted; never re-serialise the file).
+5. Update `docs/` and the P1-H note so the deployment describes one entry.
