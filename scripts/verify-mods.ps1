@@ -43,8 +43,10 @@ else {
     Bad 'WarSkylinesII binary' 'missing'
 }
 
-# 2. Guard must reach all four targets. Retry means it may log several triggers first.
-$guardLog = Join-Path $Mods 'WsiiGuard\guard.log'
+# 2. Guard must reach all four targets. The guard now ships inside the companion assembly, so its
+#    log lives in Mods\WsiiP1H\guard.log; the old standalone path is kept as a fallback.
+$guardLog = Join-Path $Mods 'WsiiP1H\guard.log'
+if (-not (Test-Path $guardLog)) { $guardLog = Join-Path $Mods 'WsiiGuard\guard.log' }
 if (Test-Path $guardLog) {
     $countLine = Select-String -Path $guardLog -Pattern 'patched method count:\s*(\d+)' | Select-Object -Last 1
     $count = if ($countLine) { [int]$countLine.Matches[0].Groups[1].Value } else { $null }

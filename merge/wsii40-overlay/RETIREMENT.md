@@ -1,7 +1,17 @@
-# Pending retirement: WsiiGuard and WsiiP1H
+# Pending retirement: WsiiGuard
 
 Status: **NOT YET EXECUTED.** This is the tombstone record required before the deletion, written so
 the deletion is a single verified step rather than an improvised one.
+
+Update 2026-12-01T14:03Z: the guard now ships **inside the companion assembly** `WsiiP1H.dll` (sha
+`421c6b8c`, 21,504 bytes), which hosts both the P1H probe systems and `StructuralGuard`. That makes
+`Mods\WsiiGuard` redundant and leaves exactly one mod entry that this project maintains:
+
+- `Mods\WarSkylinesII` - vendor binary 0.1.1.50, untouched, sha `a4c89aac`
+- `Mods\WsiiP1H` - the single maintained companion: probe systems plus structural guard
+
+The guard log therefore moves to `Mods\WsiiP1H\guard.log`. Expect several `trigger=` lines before
+`patched method count: 4`, because resolution retries when `WarSkylinesII` loads after the companion.
 
 ## Why these two folders exist
 
@@ -22,8 +32,8 @@ Location: `%LocalLow%\Colossal Order\Cities Skylines II\Mods\`
 
 | Folder | files | bytes | notes |
 | --- | --- | --- | --- |
-| `WsiiGuard` | 3 | 14,053 | `WsiiGuard.dll` fcaa21b9, `mod.json` 07f84fd5, `guard.log` 35618e80 |
-| `WsiiP1H` | 5 | 521,755 | `WsiiP1H.dll` 5eb6cf6f, `mod.json` cf3285fb, `commands.txt` 9deab93b, `p1h.log` 6c1ae831, `autoload.flag` removed 2026-12-01T13:24Z to avoid a double auto-load |
+| `WsiiGuard` | 3 | ~14 KB | `WsiiGuard.dll` 14049e6d, `mod.json` 07f84fd5, `guard.log` 35618e80 |
+| `WsiiP1H` | 4 | ~24 KB | `WsiiP1H.dll` 421c6b8c (now contains the guard), `mod.json` cf3285fb, `commands.txt` 9deab93b, `p1h.log` |
 
 ## Duplicate-registration hazard before the proof load
 
