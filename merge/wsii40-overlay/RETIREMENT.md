@@ -1,7 +1,7 @@
 # Pending retirement: WsiiGuard
 
-Status: **NOT YET EXECUTED.** This is the tombstone record required before the deletion, written so
-the deletion is a single verified step rather than an improvised one.
+Status: **EXECUTED 2026-12-02T00:56Z.** `Mods\WsiiGuard` was deleted after the companion proved
+four-of-four coverage in game. Evidence is recorded under "Confirming evidence" below.
 
 Update 2026-12-01T14:03Z: the guard now ships **inside the companion assembly** `WsiiP1H.dll` (sha
 `421c6b8c`, 21,504 bytes), which hosts both the P1H probe systems and `StructuralGuard`. That makes
@@ -47,6 +47,32 @@ Mitigation applied: `autoload.flag` exists only in `Mods\WarSkylinesII`, and the
 the evidence that appears under `Mods\WarSkylinesII` is attributable to the merged assembly alone.
 Duplicate guard patches are harmless because the prefix returns false either way, and
 `patched method count: 4` is asserted per log file.
+
+## Confirming evidence (2026-12-02T00:26:52Z)
+
+`Mods\WsiiP1H\guard.log` on a real load:
+
+```
+00:26:52.581Z [WsiiGuard] runtime harmony: 0Harmony 2.3.3.0
+00:26:52.597Z [WsiiGuard] using Harmony.Patch overload with 5 parameters
+00:26:52.951Z [WsiiGuard] patched WarSkylinesII.GroundIntegration.GroundInvasionSystem.OnUpdate
+00:26:52.963Z [WsiiGuard] patched WarSkylinesII.GroundIntegration.GroundInvasionSystem.LoadDefenses
+00:26:53.005Z [WsiiGuard] patched WarSkylinesII.Stats.WarStatisticsSystem.OnUpdate
+00:26:53.015Z [WsiiGuard] patched WarSkylinesII.Stats.WarStatisticsSystem.EnsureHistoryCity
+00:26:53.015Z [WsiiGuard] trigger=initial patched now=4 remaining=0 total=4
+00:26:53.016Z [WsiiGuard] patched method count: 4
+```
+
+`scripts\verify-mods.ps1` then returned **MOD SET VERIFIED**, exit 0: shipped-binary sha, four-of-four
+coverage, P1H fixture `accepted=2 replayed=1 rejected=5 lines=8`, no crash markers, and
+`GroundInvasionSystem` still present in the vendor binary.
+
+Retirement executed at 00:56Z: `Mods\WsiiGuard` deleted, 3 files, 20,160 bytes. The mod set is now
+`.CitiesMenuObserver`, `.CivicSurvival`, `WarSkylinesII`, `WsiiP1H`.
+
+Note for the record: `trigger=initial` with `remaining=0` means the companion loaded **after** the
+vendor assembly in this session, so the retry was armed but not required. It remains necessary for
+the opposite ordering, which was the observed failure before the fix.
 
 ## Precondition that is still outstanding
 
