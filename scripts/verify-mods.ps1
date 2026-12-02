@@ -110,6 +110,21 @@ if (Test-Path $wsii) {
     if (-not $hasGround) { $script:contradiction = $true; $fail = $true }
 }
 
+# 6. In-city acceptance: the probe must actually tick from GameSimulation, which only happens when a
+#    city is loaded and the simulation advances. LateUpdate heartbeats alone prove the mod is invoked,
+#    not that the simulation runs.
+if (Test-Path $p1hLog) {
+    $sim = Select-String -Path $p1hLog -Pattern 'heartbeat phase=GameSimulation ticks=(\d+)' | Select-Object -Last 1
+    if ($sim) {
+        $tick = [int]$sim.Matches[0].Groups[1].Value
+        Report 'in-city simulation ticks observed' $true ("last GameSimulation tick = " + $tick)
+    }
+    else {
+        Report 'in-city simulation ticks observed' $false 'none yet: no city loaded, or simulation speed is 0'
+        $fail = $true
+    }
+}
+
 if ($contradiction) { Write-Host 'RESULT: CONTRADICTION'; exit 2 }
 if ($fail) { Write-Host 'RESULT: NOT PROVEN YET'; exit 1 }
 Write-Host 'RESULT: MOD SET VERIFIED'
