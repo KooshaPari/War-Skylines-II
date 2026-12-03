@@ -25,7 +25,7 @@ import time
 APP_ID = "949230"
 STEAM_URL = "steam://rungameid/" + APP_ID
 DATA_DIR = os.path.expandvars(r"%LOCALAPPDATA%Low\Colossal Order\Cities Skylines II")
-MOD_LOG = os.path.join(DATA_DIR, "Mods", "WsiiP1H", "p1h.log")
+MOD_LOG = os.path.join(DATA_DIR, "Mods", ".WsiiP1H", "p1h.log")
 
 
 def run(cmd):

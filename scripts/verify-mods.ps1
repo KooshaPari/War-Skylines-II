@@ -2,13 +2,14 @@
 # Exit 0 = all checks pass, 1 = not proven yet, 2 = contradicting evidence (roll back / fix).
 #
 # Topology as of 2026-12-01 after the 0.2.0 rollback:
-#   Mods\WarSkylinesII   vendor 0.1.1.50 binary, untouched (sha a4c89aac)
+#   Mods\.WarSkylinesII  vendor 0.1.1.50 binary, untouched (sha a4c89aac)
 #   Mods\WsiiGuard       narrow four-prefix structural guard (runtime-selected Harmony.Patch,
 #                        retry on AppDomain.AssemblyLoad when WarSkylinesII is not loaded yet)
-#   Mods\WsiiP1H         P1H probe host
+#   Mods\.WsiiP1H        P1H probe host (dot-prefixed live install)
 param(
     [string]$Mods = (Join-Path $env:USERPROFILE 'AppData\LocalLow\Colossal Order\Cities Skylines II\Mods'),
     [string]$PlayerLog = (Join-Path $env:USERPROFILE 'AppData\LocalLow\Colossal Order\Cities Skylines II\Player.log'),
+    [string]$FreshAfterUtc = '2026-12-03T00:00:00Z',
     [string]$ExpectedWsiiSha = 'A4C89AAC1972CABD8ECFF1E8A7B2B117816252FE5E0A0E83FB8F7956A5A08252'
 )
 
@@ -27,7 +28,7 @@ function Bad([string]$name, [string]$detail) {
 }
 
 # 1. The vendor binary must be the shipped one, not a source build from the stale archive.
-$wsii = Join-Path $Mods 'WarSkylinesII\WarSkylinesII.dll'
+$wsii = Join-Path $Mods '.WarSkylinesII\WarSkylinesII.dll'
 if (Test-Path $wsii) {
     $raw = & certutil -hashfile $wsii SHA256
     $shaText = (($raw | Select-Object -Skip 1 -First 1) -replace '\s', '').ToUpperInvariant()
@@ -44,8 +45,8 @@ else {
 }
 
 # 2. Guard must reach all four targets. The guard now ships inside the companion assembly, so its
-#    log lives in Mods\WsiiP1H\guard.log; the old standalone path is kept as a fallback.
-$guardLog = Join-Path $Mods 'WsiiP1H\guard.log'
+#    log lives in Mods\.WsiiP1H\guard.log; the old standalone path is kept as a fallback.
+$guardLog = Join-Path $Mods '.WsiiP1H\guard.log'
 if (-not (Test-Path $guardLog)) { $guardLog = Join-Path $Mods 'WsiiGuard\guard.log' }
 if (Test-Path $guardLog) {
     $countLine = Select-String -Path $guardLog -Pattern 'patched method count:\s*(\d+)' | Select-Object -Last 1
@@ -72,7 +73,7 @@ else {
 }
 
 # 3. P1H fixture semantics must match the offline suite.
-$p1hLog = Join-Path $Mods 'WsiiP1H\p1h.log'
+$p1hLog = Join-Path $Mods '.WsiiP1H\p1h.log'
 if (Test-Path $p1hLog) {
     $fx = Select-String -Path $p1hLog -Pattern 'fixture source=.*accepted=(\d+) replayed=(\d+) rejected=(\d+) lines=(\d+)' | Select-Object -Last 1
     if ($fx) {
@@ -114,13 +115,14 @@ if (Test-Path $wsii) {
 #    city is loaded and the simulation advances. LateUpdate heartbeats alone prove the mod is invoked,
 #    not that the simulation runs.
 if (Test-Path $p1hLog) {
-    $sim = Select-String -Path $p1hLog -Pattern 'heartbeat phase=GameSimulation ticks=(\d+)' | Select-Object -Last 1
-    if ($sim) {
-        $tick = [int]$sim.Matches[0].Groups[1].Value
-        Report 'in-city simulation ticks observed' $true ("last GameSimulation tick = " + $tick)
+    $fresh = @(Select-String -Path $p1hLog -Pattern '^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z).*heartbeat phase=GameSimulation ticks=(\d+)' |
+        Where-Object { [DateTimeOffset]::Parse($_.Matches[0].Groups[1].Value) -ge [DateTimeOffset]::Parse($FreshAfterUtc) })
+    if ($fresh.Count -gt 0) {
+        $tick = $fresh[-1].Matches[0].Groups[2].Value
+        Report 'in-city simulation ticks after fix' $true ("last GameSimulation tick = " + $tick)
     }
     else {
-        Report 'in-city simulation ticks observed' $false 'none yet: no city loaded, or simulation speed is 0'
+        Report 'in-city simulation ticks after fix' $false ('none after ' + $FreshAfterUtc + ': fix not yet exercised in a live city load')
         $fail = $true
     }
 }

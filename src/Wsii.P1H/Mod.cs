@@ -16,7 +16,7 @@ namespace Wsii.P1H
     public sealed class Mod : IMod
     {
         internal const string Tag = "[WsiiP1H]";
-        internal const string FolderName = "WsiiP1H";
+        internal const string FolderName = ".WsiiP1H";
         internal const string FixtureResource = "Wsii.P1H.commands.txt";
 
         private static readonly object Gate = new object();

@@ -1,7 +1,7 @@
 # Cross-checks the in-game admission log against the offline contract run.
 # The offline verdicts come from the same fixture the mod replays; the game verdicts come from p1h.log.
 param(
-    [string]$Log = (Join-Path $env:USERPROFILE 'AppData\LocalLow\Colossal Order\Cities Skylines II\Mods\WsiiP1H\p1h.log'),
+    [string]$Log = (Join-Path $env:USERPROFILE 'AppData\LocalLow\Colossal Order\Cities Skylines II\Mods\.WsiiP1H\p1h.log'),
     [string]$Project = (Join-Path $PSScriptRoot '..\tests\Wsii.P1H.Semantics')
 )
 
