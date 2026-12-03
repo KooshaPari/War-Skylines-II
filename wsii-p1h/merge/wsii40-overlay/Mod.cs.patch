@@ -1,0 +1,33 @@
+﻿git : warning: in the working copy of 'C:\Users\koosh\Agents\scratch\wsii-orig\Mod.cs.orig', LF will be replaced by 
+CRLF the next time Git touches it
+At line:1 char:124
++ ... ylines-II'; git diff --no-index -- 'C:\Users\koosh\Agents\scratch\wsi ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (warning: in the... Git touches it:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+warning: in the working copy of 'E:\koosh\Agents\scratch\wsii-src-build\WSII40\Mod.cs', LF will be replaced by CRLF 
+the next time Git touches it
+diff --git "a/C:\\Users\\koosh\\Agents\\scratch\\wsii-orig\\Mod.cs.orig" "b/E:\\koosh\\Agents\\scratch\\wsii-src-build\\WSII40\\Mod.cs"
+index 226ef0e..b7a831d 100644
+--- "a/C:\\Users\\koosh\\Agents\\scratch\\wsii-orig\\Mod.cs.orig"
++++ "b/E:\\koosh\\Agents\\scratch\\wsii-src-build\\WSII40\\Mod.cs"
+@@ -77,10 +77,18 @@ namespace WarSkylinesII
+             updateSystem.UpdateAfter<Economy.WarEconomySystem, Game.Simulation.BudgetApplySystem>(SystemUpdatePhase.GameSimulation);
+             updateSystem.UpdateAt<UI.WarDebugUISystem>(SystemUpdatePhase.UIUpdate);
+             Visuals.BundledPrefabRegistration.Start();
++
++            // 0.2.0 single-entry merge. The narrow four-prefix structural guard installs first so
++            // the crash-prone structural changes are skipped before any simulation system runs,
++            // then the WsiiP1H probe/admission systems are hosted from this same assembly.
++            Wsii.P1H.Guard.Install();
++            Wsii.P1H.P1HHost.Install(updateSystem);
+         }
+ 
+         public void OnDispose()
+         {
++            Wsii.P1H.P1HHost.Dispose();
++
+             Visuals.BundledPrefabRegistration.Stop();
+             WarLog.Info("War Skylines II disposed.");
+             WarLog.Shutdown();

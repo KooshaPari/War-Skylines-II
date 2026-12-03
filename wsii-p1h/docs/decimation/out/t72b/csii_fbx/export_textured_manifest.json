@@ -1,0 +1,72 @@
+[
+  {
+    "source": "out/t72b/candidate/meshopt_se_10000.glb",
+    "fbx": "T72B.fbx",
+    "source_triangles": 9775,
+    "fbx_bytes": 343196,
+    "textures": {}
+  },
+  {
+    "source": "out/t72b/candidate/meshopt_se_5000.glb",
+    "fbx": "T72B_LOD1.fbx",
+    "source_triangles": 4941,
+    "fbx_bytes": 181420,
+    "textures": {}
+  },
+  {
+    "source": "out/t72b/candidate/meshopt_se_2000.glb",
+    "fbx": "T72B_LOD2.fbx",
+    "source_triangles": 1958,
+    "fbx_bytes": 81260,
+    "textures": {}
+  },
+  {
+    "source": "out/t72b/candidate/meshopt_se_1000.glb",
+    "fbx": "T72B_LOD3.fbx",
+    "source_triangles": 967,
+    "fbx_bytes": 47820,
+    "textures": {}
+  },
+  {
+    "source": "out/t72b/candidate/voxel_500.glb",
+    "fbx": "T72B_LOD4.fbx",
+    "source_triangles": 498,
+    "fbx_bytes": 108844,
+    "textures": {
+      "T72B_VOX_500_normal": {
+        "name": "T72B_VOX_500_normal.png",
+        "abs": "E:\\koosh\\Agents\\scratch\\cs2-decimation-proof\\out\\t72b\\csii_fbx\\textures\\T72B_VOX_500_normal.png",
+        "rel": "textures/T72B_VOX_500_normal.png",
+        "bytes": 102664
+      }
+    }
+  },
+  {
+    "source": "out/t72b/gltfpack/t72b_10k.glb",
+    "fbx": "T72B_SHIPPED_10K.fbx",
+    "source_triangles": 9999,
+    "fbx_bytes": 2029468,
+    "textures": {
+      "T72B_VOX_10000_normal": {
+        "name": "T72B_VOX_10000_normal.png",
+        "abs": "E:\\koosh\\Agents\\scratch\\cs2-decimation-proof\\out\\t72b\\csii_fbx\\textures\\T72B_VOX_10000_normal.png",
+        "rel": "textures/T72B_VOX_10000_normal.png",
+        "bytes": 1315858
+      }
+    }
+  },
+  {
+    "source": "out/t72b/lod_col_5000/lod_5000.glb",
+    "fbx": "T72B_SHIPPED_COL_5000.fbx",
+    "source_triangles": 4937,
+    "fbx_bytes": 1103532,
+    "textures": {
+      "T72B_COL_5000_normal": {
+        "name": "T72B_COL_5000_normal.png",
+        "abs": "E:\\koosh\\Agents\\scratch\\cs2-decimation-proof\\out\\t72b\\csii_fbx\\textures\\T72B_COL_5000_normal.png",
+        "rel": "textures/T72B_COL_5000_normal.png",
+        "bytes": 1340997
+      }
+    }
+  }
+]
