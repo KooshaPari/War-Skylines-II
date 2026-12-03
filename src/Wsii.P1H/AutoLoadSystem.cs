@@ -105,8 +105,9 @@ namespace Wsii.P1H
 
         /// <summary>
         /// GetAsset(path) throws AssetDatabaseRequestException for save files (observed in game),
-        /// so match the save by path against the user database's asset list instead. A name-only
-        /// match is not sufficient because unrelated asset types can share the save stem.
+        /// so match the save by exact .cok path and save-game type against the user database's asset
+        /// list instead. A name-only match is not sufficient because unrelated asset types such as
+        /// TextureAsset can share the save stem.
         /// </summary>
         private static IAssetData FindSave(IAssetDatabase user, string fileName)
         {
@@ -123,9 +124,15 @@ namespace Wsii.P1H
                 string path = data.path ?? string.Empty;
                 string name = data.name ?? string.Empty;
                 string typeName = data.GetType().Name;
-                bool saveType = typeName.IndexOf("SaveGame", StringComparison.OrdinalIgnoreCase) >= 0;
+                bool saveType = string.Equals(typeName, "SaveGameMetadata", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(typeName, "SaveGameData", StringComparison.OrdinalIgnoreCase);
+                if (!saveType)
+                {
+                    continue;
+                }
+
                 bool pathMatch = path.EndsWith(fileName, StringComparison.OrdinalIgnoreCase)
-                    || path.EndsWith(stem, StringComparison.OrdinalIgnoreCase);
+                    && fileName.EndsWith(".cok", StringComparison.OrdinalIgnoreCase);
                 bool nameMatch = string.Equals(name, fileName, StringComparison.OrdinalIgnoreCase)
                     || string.Equals(name, stem, StringComparison.OrdinalIgnoreCase);
 
