@@ -124,6 +124,7 @@ resolved directory and log path so the log proves which branch ran.
 | Tick clock | `P1HProbeSystem.OnUpdate`, registered at `SystemUpdatePhase.GameSimulation` |
 | Persistent state | WSII already ships ~35 `ISerializable` components (AC-16 present); P1 commands need one owned component, not a new save system |
 | Proof surface | `p1h.log` beside the mod, plus `Player.log` via `UnityEngine.Debug` |
+| Absorbed P1-R model | local `p1r/`, with boundaries in `docs/GAP_MATRIX.md` |
 
 ## 7. Risks carried forward
 

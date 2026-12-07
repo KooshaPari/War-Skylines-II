@@ -149,4 +149,4 @@ One save is available for a future attempt: `Saves\17-November-09-33-36.cok` (59
 Replace the embedded fixture with a command source the game owns: one `ISerializable` component
 holding pending envelopes and the applied-id set, fed from `P1HProbeSystem`, so admission and
 save/reload parity are exercised together. That is the AC-17 and AC-20 boundary from
-`wsii-enhancement/docs/GAP_MATRIX.md`.
+`docs/GAP_MATRIX.md`.

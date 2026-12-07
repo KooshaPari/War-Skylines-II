@@ -3,7 +3,7 @@
 War Skylines II builds for Cities: Skylines II. Verified development build 0.1.1.47.
 
 This repository is the **P1-H binding lane**: the companion mod that carries the P1-R economic
-semantics (proved offline in `wsii-enhancement/p1r`) into the real game runtime.
+semantics (proved offline in local `p1r/`) into the real game runtime.
 
 ## What exists here
 
