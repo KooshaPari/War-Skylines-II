@@ -6,10 +6,10 @@ At line:1 char:320
     + CategoryInfo          : NotSpecified: (warning: in the... Git touches it:String) [], RemoteException
     + FullyQualifiedErrorId : NativeCommandError
  
-diff --git "a/C:\\Users\\koosh\\Agents\\scratch\\wsii-orig\\WarSkylinesII.csproj.orig" "b/E:\\koosh\\Agents\\scratch\\wsii-src-build\\WSII40\\WarSkylinesII.csproj"
+diff --git "a/LOCAL_SCRATCH\\wsii-orig\\WarSkylinesII.csproj.orig" "b/LOCAL_SCRATCH\\wsii-src-build\\WSII40\\WarSkylinesII.csproj"
 index 27e917e..cf487d7 100644
---- "a/C:\\Users\\koosh\\Agents\\scratch\\wsii-orig\\WarSkylinesII.csproj.orig"
-+++ "b/E:\\koosh\\Agents\\scratch\\wsii-src-build\\WSII40\\WarSkylinesII.csproj"
+--- "a/LOCAL_SCRATCH\\wsii-orig\\WarSkylinesII.csproj.orig"
++++ "b/LOCAL_SCRATCH\\wsii-src-build\\WSII40\\WarSkylinesII.csproj"
 @@ -15,6 +15,10 @@
      <FileVersion>0.1.1.47</FileVersion>
      <InformationalVersion>0.1.1.47-placement-hotfix.20260924</InformationalVersion>

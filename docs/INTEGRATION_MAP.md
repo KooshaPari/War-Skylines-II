@@ -85,7 +85,7 @@ That is a contract check, not acceptance. Acceptance came from running the game;
 folder mod is sufficient:
 
 ```json
-{ "path": "C:\\Users\\koosh\\AppData\\LocalLow\\Colossal Order\\Cities Skylines II\\Mods\\WsiiP1H" }
+{ "path": "LOCALAPPDATA\\Colossal Order\\Cities Skylines II\\Mods\\WsiiP1H" }
 ```
 
 Verified: after that single insertion and a game start, the mod's `OnLoad` ran inside `Cities2.exe`
