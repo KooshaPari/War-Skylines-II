@@ -1,12 +1,12 @@
-﻿git : warning: in the working copy of 'C:\Users\koosh\Agents\scratch\wsii-orig\Mod.cs.orig', LF will be replaced by 
+﻿git : warning: in the working copy of 'LOCAL_SCRATCH\wsii-orig\Mod.cs.orig', LF will be replaced by
 CRLF the next time Git touches it
 At line:1 char:124
-+ ... ylines-II'; git diff --no-index -- 'C:\Users\koosh\Agents\scratch\wsi ...
++ ... ylines-II'; git diff --no-index -- 'LOCAL_SCRATCH\wsi ...
 +                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
     + CategoryInfo          : NotSpecified: (warning: in the... Git touches it:String) [], RemoteException
     + FullyQualifiedErrorId : NativeCommandError
  
-warning: in the working copy of 'E:\koosh\Agents\scratch\wsii-src-build\WSII40\Mod.cs', LF will be replaced by CRLF 
+warning: in the working copy of 'LOCAL_SCRATCH\wsii-src-build\WSII40\Mod.cs', LF will be replaced by CRLF
 the next time Git touches it
 diff --git "a/LOCAL_SCRATCH\\wsii-orig\\Mod.cs.orig" "b/LOCAL_SCRATCH\\wsii-src-build\\WSII40\\Mod.cs"
 index 226ef0e..b7a831d 100644

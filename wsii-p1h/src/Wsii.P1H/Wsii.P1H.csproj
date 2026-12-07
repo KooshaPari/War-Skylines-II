@@ -21,7 +21,7 @@
     <Reference Include="Colossal.Core"><HintPath>$(GameManaged)\Colossal.Core.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.CoreModule"><HintPath>$(GameManaged)\UnityEngine.CoreModule.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine"><HintPath>$(GameManaged)\UnityEngine.dll</HintPath><Private>false</Private></Reference>
-    <Reference Include="0Harmony"><HintPath>C:\Users\koosh\AppData\LocalLow\Colossal Order\Cities Skylines II\Mods\.CivicSurvival\0Harmony.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="0Harmony"><HintPath>LOCALAPPDATA\LocalLow\Colossal Order\Cities Skylines II\Mods\.CivicSurvival\0Harmony.dll</HintPath><Private>false</Private></Reference>
   </ItemGroup>
 
   <ItemGroup>

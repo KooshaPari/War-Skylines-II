@@ -135,11 +135,11 @@ decompile-based fork would need manual repair in the hot paths.
 
 | Artifact | Path |
 |---|---|
-| Decompiled source (398 files) | `C:\Users\koosh\Agents\scratch\wsii-decompile\decompiled` |
-| Type listing | `C:\Users\koosh\Agents\scratch\wsii-decompile\types.txt` |
-| Embedded resources | `C:\Users\koosh\Agents\scratch\wsii-decompile\resources.txt` |
-| Component inventory | `C:\Users\koosh\Agents\scratch\wsii-decompile\components.txt` |
-| Release asset metadata | `C:\Users\koosh\Agents\scratch\skylines-zip-review\releases.json` |
-| Upstream clone (README only) | `C:\Users\koosh\CodeProjects\War-Skylines-II` |
+| Decompiled source (398 files) | `LOCAL_SCRATCH\wsii-decompile\decompiled` |
+| Type listing | `LOCAL_SCRATCH\wsii-decompile\types.txt` |
+| Embedded resources | `LOCAL_SCRATCH\wsii-decompile\resources.txt` |
+| Component inventory | `LOCAL_SCRATCH\wsii-decompile\components.txt` |
+| Release asset metadata | `LOCAL_SCRATCH\skylines-zip-review\releases.json` |
+| Upstream clone (README only) | `LOCAL_CODEROOT\War-Skylines-II` |
 
 Do not commit the decompiled tree anywhere public. It is derived from the author's closed source.

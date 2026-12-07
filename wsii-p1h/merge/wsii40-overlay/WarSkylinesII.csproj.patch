@@ -1,7 +1,7 @@
-﻿git : warning: in the working copy of 'E:\koosh\Agents\scratch\wsii-src-build\WSII40\WarSkylinesII.csproj', LF will be 
+﻿git : warning: in the working copy of 'LOCAL_SCRATCH\wsii-src-build\WSII40\WarSkylinesII.csproj', LF will be
 replaced by CRLF the next time Git touches it
 At line:1 char:320
-+ ... oding UTF8; git diff --no-index -- 'C:\Users\koosh\Agents\scratch\wsi ...
++ ... oding UTF8; git diff --no-index -- 'LOCAL_SCRATCH\wsi ...
 +                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
     + CategoryInfo          : NotSpecified: (warning: in the... Git touches it:String) [], RemoteException
     + FullyQualifiedErrorId : NativeCommandError

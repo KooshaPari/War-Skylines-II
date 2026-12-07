@@ -11,7 +11,7 @@
     <Deterministic>true</Deterministic>
     <DebugType>none</DebugType>
     <GameManaged Condition="'$(GameManaged)' == ''">C:\Program Files (x86)\Steam\steamapps\common\Cities Skylines II\Cities2_Data\Managed</GameManaged>
-    <HarmonyDll Condition="'$(HarmonyDll)' == ''">C:\Users\koosh\AppData\LocalLow\Colossal Order\Cities Skylines II\Mods\.CivicSurvival\0Harmony.dll</HarmonyDll>
+    <HarmonyDll Condition="'$(HarmonyDll)' == ''">LOCALAPPDATA\LocalLow\Colossal Order\Cities Skylines II\Mods\.CivicSurvival\0Harmony.dll</HarmonyDll>
   </PropertyGroup>
 
   <ItemGroup>

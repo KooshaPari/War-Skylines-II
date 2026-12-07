@@ -1,6 +1,6 @@
 # T72B decimation evidence (migrated from scratch)
 
-Migrated from volatile scratch `E:\koosh\Agents\scratch\cs2-decimation-proof\` into this repo as
+Migrated from volatile scratch `LOCAL_SCRATCH\cs2-decimation-proof\` into this repo as
 read-only text evidence. Binaries (GLBs, PNGs, FBX, renders) are **not** copied; their absolute
 paths and hashes live in the source JSONs and in `t72b-decimation-state.md`-style records. Source
 scratch tree is untouched.
@@ -168,7 +168,7 @@ Drivers (three), per `T72B_REPORT.md` §12 and `CONSUMER_VALIDATION_2026-11-24.m
    glTF-Transform loading, edge cases, tangent repair.
 
 Binaries and all other artifacts live (read-only, not copied) at:
-`E:\koosh\Agents\scratch\cs2-decimation-proof\`
+`LOCAL_SCRATCH\cs2-decimation-proof\`
 - Shipped GLBs: `out\t72b\*.glb`, `out\t72b\gltfpack\t72b_10k.glb`
 - Renders: `out\t72b\renders\` (39 PNGs, 1280x720 RGBA)
 - Metrics: `out\t72b\round2\metrics_round2_exp1.json`, `metrics.json`, `metrics_after_fix_2026_11_24.json`

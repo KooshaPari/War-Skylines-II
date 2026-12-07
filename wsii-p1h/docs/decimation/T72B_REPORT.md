@@ -2,7 +2,7 @@
 
 Date: 2026-11-24
 Host: KOOSHAPARI-DESK, native Windows
-Work root: `E:\koosh\Agents\scratch\cs2-decimation-proof` (nothing written outside it)
+Work root: `LOCAL_SCRATCH\cs2-decimation-proof` (nothing written outside it)
 Blender: `C:\Program Files\Blender Foundation\Blender 5.3\blender.exe` (5.3.0, hash 02f0899d78e3)
 Inputs read: `BRIEF.md`, `VERIFY_2026-11-24.md`, `REPAIR_2026-11-24.md`,
 `out\t72b\pipeline_repair2_2026_11_24.json`, `out\t72b\pipeline_col_2026_11_24.json`,
@@ -128,7 +128,7 @@ Views where framing or lighting is **not** matched:
 ## 4. STEP 2 - how the metrics were computed
 
 `pipeline\metrics_lod_2026_11_24.py`, run with
-`C:\Users\koosh\AppData\Local\Programs\Python\Python311\python.exe`. numpy 2.4.6, scipy 1.16.2 and
+`LOCAL_PYTHON\python.exe`. numpy 2.4.6, scipy 1.16.2 and
 PIL 12.0.0 were already installed there. **Nothing was installed.** scikit-image is not present
 and was not added, so **SSIM is implemented inside the script** (both variants below).
 Raw per-level, per-view output: `metrics.json`. Console log: `logs\metrics_lod_run.txt`.
@@ -430,9 +430,9 @@ voxel IoU, and it is unresolved.
 ## 12. Reproduce
 
 ```
-cd /d E:\koosh\Agents\scratch\cs2-decimation-proof
-C:\Users\koosh\AppData\Local\Programs\Python\Python311\python.exe pipeline\metrics_lod_2026_11_24.py
-C:\Users\koosh\AppData\Local\Programs\Python\Python311\python.exe pipeline\dump_metrics_2026_11_24.py
+cd /d LOCAL_SCRATCH\cs2-decimation-proof
+LOCAL_PYTHON\python.exe pipeline\metrics_lod_2026_11_24.py
+LOCAL_PYTHON\python.exe pipeline\dump_metrics_2026_11_24.py
 ```
 
 Triangle counts, if they need re-verifying independently:

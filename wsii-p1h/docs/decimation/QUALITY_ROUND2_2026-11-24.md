@@ -11,7 +11,7 @@ This report does not redefine acceptance. `BRIEF.md` contains no numeric accepta
 
 ## Rig validity
 
-`pipeline/round2_verify_2026_11_25.py` was re-run with `C:\Users\koosh\AppData\Local\Programs\Python\Python311\python.exe`. All eight HIGH comparisons, four views in each experiment directory, matched both the archived HIGH and pre-fix baseline HIGH at IoU `1.000000`, PSNR `99.00 dB`, and max pixel difference `0`. The 34front HIGH luma was `0.2407`. Regenerated verification outputs hashed to blobs already committed in `b68a459`, so there was no new diff.
+`pipeline/round2_verify_2026_11_25.py` was re-run with `LOCAL_PYTHON\python.exe`. All eight HIGH comparisons, four views in each experiment directory, matched both the archived HIGH and pre-fix baseline HIGH at IoU `1.000000`, PSNR `99.00 dB`, and max pixel difference `0`. The 34front HIGH luma was `0.2407`. Regenerated verification outputs hashed to blobs already committed in `b68a459`, so there was no new diff.
 
 `tools/gltfpack/gltfpack.exe` is `gltfpack 1.3`, 2,985,984 bytes, with git object hash `aaec1c70003db60dfcd1ccf039d7e44db236f301`. `tools/` is ignored; the executable was not committed. No global install, npm/npx install, or virtualenv was used. See `reports/round2_toolchain_rig_2026_11_25.md`.
 

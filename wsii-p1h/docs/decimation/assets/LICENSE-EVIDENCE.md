@@ -250,9 +250,9 @@ the record complete when nobody recorded how the parent arrived.
 ## 2.5 Reproduction
 
 ```
-C:\Users\koosh\AppData\Local\Programs\Python\Python311\python.exe pipeline\probe_glb_provenance_2026_11_24.py
-C:\Users\koosh\AppData\Local\Programs\Python\Python311\python.exe pipeline\compare_t72b_glbs_2026_11_24.py
-C:\Users\koosh\AppData\Local\Programs\Python\Python311\python.exe pipeline\derive_test2_2026_11_24.py
+LOCAL_PYTHON\python.exe pipeline\probe_glb_provenance_2026_11_24.py
+LOCAL_PYTHON\python.exe pipeline\compare_t72b_glbs_2026_11_24.py
+LOCAL_PYTHON\python.exe pipeline\derive_test2_2026_11_24.py
 ```
 
 ## 2.6 Other assets in `assets\sketchfab` (recorded for completeness, not used as the LOD source)

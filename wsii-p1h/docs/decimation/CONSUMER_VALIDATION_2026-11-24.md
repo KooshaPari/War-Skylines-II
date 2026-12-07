@@ -1,7 +1,7 @@
 # Consumer validation of the shipped T72B GLBs
 
 Date of run: 2026-11-25 (filename follows the 2026-11-24 request label).
-Host: KOOSHAPARI-DESK, native Windows. Work root: `E:\koosh\Agents\scratch\cs2-decimation-proof`.
+Host: KOOSHAPARI-DESK, native Windows. Work root: `LOCAL_SCRATCH\cs2-decimation-proof`.
 Scope: the eight GLBs under `out/t72b` that git tracks. Raw sources under `assets/sketchfab`,
 the pre-fix `baseline_2026_11_24_before_fix/` copies and the 15-file `matrix/` diagnostic sweep
 are excluded. `out/epic_body` and `out/t80u` are also out of scope for this pass.
@@ -490,7 +490,7 @@ None of it proves **Source 2 import**, and no test on this host can:
 ## 9. Reproduce
 
 ```
-cd /d E:\koosh\Agents\scratch\cs2-decimation-proof
+cd /d LOCAL_SCRATCH\cs2-decimation-proof
 
 :: once, local packages into the gitignored tools tree (nothing global)
 cd tools\consumer

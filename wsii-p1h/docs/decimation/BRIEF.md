@@ -15,7 +15,7 @@ Counter-claim being disproved: "500k -> 2k will look terrible, like 4k video dow
 
 ## Environment (verified 2026-11-21)
 - Blender: C:\Program Files\Blender Foundation\Blender 5.3\blender.exe
-- Python: C:\Python314\python.exe and C:\Users\koosh\AppData\Local\Programs\Python\Python311\python.exe
+- Python: LOCAL_PYTHON\python.exe
 - Node: C:\Program Files\nodejs\node.exe
 - Git: C:\Program Files\Git\cmd\git.exe
 - NOT installed: gltfpack, meshlabserver, trimesh (may pip install into a venv).
@@ -23,7 +23,7 @@ Counter-claim being disproved: "500k -> 2k will look terrible, like 4k video dow
 - E: free 3265 GB.
 
 ## Paths
-- Root: E:\koosh\Agents\scratch\cs2-decimation-proof\
+- Root: LOCAL_SCRATCH\cs2-decimation-proof\
 - assets\        downloaded source asset + license evidence
 - pipeline\      scripts
 - out\           LOD exports, renders, metrics

@@ -89,7 +89,7 @@ guard and the 0.1.1.50 crash path returns unguarded.
 
 ## Verified rollback
 
-`E:\koosh\Agents\scratch\wsii-src-build\archive\WarSkylinesII-0.1.1.47-shipped.dll` hashes to
+`LOCAL_SCRATCH\wsii-src-build\archive\WarSkylinesII-0.1.1.47-shipped.dll` hashes to
 `a4c89aac1972cabd8ecff1e8a7b2b117816252fe5e0a0e83fb8f7956a5a08252`, identical to the deployed dll
 before the merge. Copying it back over `Mods\WarSkylinesII\WarSkylinesII.dll` restores the
 pre-merge state exactly. The three Burst companions (`_win_x86_64.dll`, `_linux_x86_64.so`,
