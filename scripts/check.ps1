@@ -11,7 +11,7 @@ $root = Split-Path $PSScriptRoot -Parent
 $project = Join-Path $root 'src\Wsii.P1H\Wsii.P1H.csproj'
 $tests = Join-Path $root 'tests\Wsii.P1H.Semantics'
 $built = Join-Path $root 'artifacts\Release\WsiiP1H.dll'
-$deployed = Join-Path $ModsRoot '.WsiiP1H\WsiiP1H.dll'
+$deployed = Join-Path $ModsRoot 'WsiiP1H\WsiiP1H.dll'
 
 function Step([string]$name, [scriptblock]$body) {
     Write-Output ('== ' + $name)
@@ -46,9 +46,9 @@ if (Test-Path $deployed) {
         try { return ([System.BitConverter]::ToString($s.ComputeHash($f)) -replace '-', '') } finally { $f.Close(); $s.Clear() }
     }
     $pairs = @(
-        @((Join-Path $root 'artifacts\Release\WsiiP1H.dll'), (Join-Path $ModsRoot '.WsiiP1H\WsiiP1H.dll')),
-        @((Join-Path $root 'artifacts\Release\mod.json'), (Join-Path $ModsRoot '.WsiiP1H\mod.json')),
-        @((Join-Path $root 'artifacts\Release\fixtures\commands.txt'), (Join-Path $ModsRoot '.WsiiP1H\fixtures\commands.txt'))
+        @((Join-Path $root 'artifacts\Release\WsiiP1H.dll'), (Join-Path $ModsRoot 'WsiiP1H\WsiiP1H.dll')),
+        @((Join-Path $root 'artifacts\Release\mod.json'), (Join-Path $ModsRoot 'WsiiP1H\mod.json')),
+        @((Join-Path $root 'artifacts\Release\fixtures\commands.txt'), (Join-Path $ModsRoot 'WsiiP1H\fixtures\commands.txt'))
     )
     $drift = @()
     foreach ($pair in $pairs) {

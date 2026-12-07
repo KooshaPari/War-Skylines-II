@@ -1,0 +1,8 @@
+bin/
+obj/
+artifacts/
+*.user
+.vs/
+p1h.log
+__pycache__/
+*.pyc

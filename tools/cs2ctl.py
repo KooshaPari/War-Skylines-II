@@ -25,7 +25,7 @@ import time
 APP_ID = "949230"
 STEAM_URL = "steam://rungameid/" + APP_ID
 DATA_DIR = os.path.expandvars(r"%LOCALAPPDATA%Low\Colossal Order\Cities Skylines II")
-MOD_LOG = os.path.join(DATA_DIR, "Mods", ".WsiiP1H", "p1h.log")
+MOD_LOG = os.path.join(DATA_DIR, "Mods", "WsiiP1H", "p1h.log")
 
 
 def run(cmd):
@@ -66,26 +66,6 @@ def counts():
     return sim, late
 
 
-def content_load_state():
-    """The launcher rewrites content_load.json from its playset, which only knows PDX mods.
-
-    A local folder mod therefore disappears from the enable list on every launcher launch.
-    Reporting this makes that silent loss visible.
-    """
-    path = os.path.join(DATA_DIR, "content_load.json")
-    if not os.path.exists(path):
-        return None
-    try:
-        with open(path, "r", encoding="utf-8") as fh:
-            data = json.load(fh)
-    except Exception:  # noqa: BLE001
-        return None
-    mods = data.get("enabledMods") or []
-    local = [m.get("path", "") for m in mods if "pdx_mods" not in m.get("path", "")]
-    ours = [p for p in local if "WsiiP1H" in p]
-    return {"enabled_total": len(mods), "local_entries": len(local), "wsii_present": bool(ours)}
-
-
 def cmd_status(args):
     pids = game_pids()
     sim, late = counts()
@@ -97,10 +77,9 @@ def cmd_status(args):
         "mod_log_bytes": os.path.getsize(MOD_LOG) if os.path.exists(MOD_LOG) else 0,
         "heartbeat_lateupdate": late,
         "heartbeat_gamesimulation": sim,
-        "content_load": content_load_state(),
     }
     print(json.dumps(state, indent=2))
-    return 0
+    return 0 if not pids else 0
 
 
 def cmd_launch(args):

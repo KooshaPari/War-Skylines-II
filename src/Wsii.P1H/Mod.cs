@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -16,7 +16,7 @@ namespace Wsii.P1H
     public sealed class Mod : IMod
     {
         internal const string Tag = "[WsiiP1H]";
-        internal const string FolderName = ".WsiiP1H";
+        internal const string FolderName = "WsiiP1H";
         internal const string FixtureResource = "Wsii.P1H.commands.txt";
 
         private static readonly object Gate = new object();
@@ -47,8 +47,6 @@ namespace Wsii.P1H
 
                 updateSystem.UpdateAt<AutoLoadSystem>(SystemUpdatePhase.LateUpdate);
                 Log("system-registered AutoLoadSystem phase=LateUpdate");
-
-                StructuralGuard.Install();
             }
             catch (Exception ex)
             {
@@ -60,7 +58,6 @@ namespace Wsii.P1H
 
         public void OnDispose()
         {
-            StructuralGuard.Uninstall();
             Log("OnDispose");
         }
 

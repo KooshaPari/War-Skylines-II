@@ -1,0 +1,5881 @@
+{
+  "schema": "civitas.p1.profile",
+  "version": 1,
+  "id": "metropolis_under_strain_v1",
+  "status": "implementation_contract_not_executed",
+  "calibration_status": "provisional_balance_fixed_first_conformance",
+  "id_resolution": {
+    "namespace": "civitas.p1",
+    "rule": "Local IDs resolve to civitas.p1:<kind>/<local_id> at ingestion. IDs are references, not executable text.",
+    "city_id": "civitas.p1:city/metropolis_under_strain"
+  },
+  "seed": 20261121,
+  "era": "modern_2025_2035",
+  "tick_duration_simulated_hours": 1,
+  "start_tick": 0,
+  "recovery_deadline_tick": 72,
+  "aftercare_tick": 96,
+  "phase_order": [
+    "scheduled_events_and_expiry",
+    "observations_and_proposals",
+    "validate_and_reserve",
+    "transport_and_receipt",
+    "utilities_and_backup",
+    "production_construction_repair",
+    "threat_resolution",
+    "needs_and_settlement",
+    "spoilage_wear_care_displacement_politics",
+    "reconcile_publish_snapshot"
+  ],
+  "goods": [
+    {
+      "id": "steel",
+      "unit": "lot",
+      "mass_kg": 100,
+      "storage_class": "dry",
+      "base_price_minor": 2000,
+      "admission_links": [
+        "component_production",
+        "civil_construction"
+      ],
+      "calibration": "tuned_fictionalized"
+    },
+    {
+      "id": "copper",
+      "unit": "lot",
+      "mass_kg": 100,
+      "storage_class": "dry",
+      "base_price_minor": 3000,
+      "admission_links": [
+        "electrical_production",
+        "telecom_recovery"
+      ],
+      "calibration": "tuned_fictionalized"
+    },
+    {
+      "id": "insulation",
+      "unit": "lot",
+      "mass_kg": 50,
+      "storage_class": "dry",
+      "base_price_minor": 1000,
+      "admission_links": [
+        "transformer_production",
+        "grid_maintenance"
+      ],
+      "calibration": "tuned_fictionalized"
+    },
+    {
+      "id": "controls",
+      "unit": "unit",
+      "mass_kg": 50,
+      "storage_class": "electronics",
+      "base_price_minor": 2500,
+      "admission_links": [
+        "electrical_production",
+        "telecom_production"
+      ],
+      "calibration": "tuned_fictionalized"
+    },
+    {
+      "id": "electrical_parts",
+      "unit": "crate",
+      "mass_kg": 100,
+      "storage_class": "dry",
+      "base_price_minor": 8000,
+      "admission_links": [
+        "grid_recovery",
+        "defense_maintenance"
+      ],
+      "calibration": "tuned_fictionalized"
+    },
+    {
+      "id": "transformer",
+      "unit": "unit",
+      "mass_kg": 700,
+      "storage_class": "heavy",
+      "base_price_minor": 30000,
+      "admission_links": [
+        "grid_replacement",
+        "capital_reserve"
+      ],
+      "calibration": "tuned_fictionalized"
+    },
+    {
+      "id": "fuel",
+      "unit": "10_litre_batch",
+      "mass_kg": 8,
+      "storage_class": "fuel",
+      "base_price_minor": 500,
+      "admission_links": [
+        "civilian_freight_and_power",
+        "defense"
+      ],
+      "calibration": "tuned_fictionalized"
+    },
+    {
+      "id": "food",
+      "unit": "pallet",
+      "mass_kg": 100,
+      "storage_class": "dry",
+      "base_price_minor": 200,
+      "admission_links": [
+        "household_consumption",
+        "shelter_relief"
+      ],
+      "calibration": "tuned_fictionalized"
+    },
+    {
+      "id": "medicine",
+      "unit": "cold_crate",
+      "mass_kg": 10,
+      "storage_class": "cold",
+      "base_price_minor": 2000,
+      "admission_links": [
+        "care",
+        "restricted_aid_and_reserves"
+      ],
+      "calibration": "tuned_fictionalized"
+    },
+    {
+      "id": "ammunition",
+      "unit": "crate",
+      "mass_kg": 20,
+      "storage_class": "controlled",
+      "base_price_minor": 2500,
+      "admission_links": [
+        "interception",
+        "defense_reserve"
+      ],
+      "calibration": "tuned_fictionalized"
+    },
+    {
+      "id": "concrete",
+      "unit": "lot",
+      "mass_kg": 100,
+      "storage_class": "construction",
+      "base_price_minor": 1000,
+      "admission_links": [
+        "corridor_repair",
+        "shelter_production"
+      ],
+      "calibration": "tuned_fictionalized"
+    },
+    {
+      "id": "machine_parts",
+      "unit": "crate",
+      "mass_kg": 100,
+      "storage_class": "dry",
+      "base_price_minor": 3500,
+      "admission_links": [
+        "freight_maintenance",
+        "bridge_repair"
+      ],
+      "calibration": "tuned_fictionalized"
+    },
+    {
+      "id": "water_chemicals",
+      "unit": "crate",
+      "mass_kg": 10,
+      "storage_class": "chemical",
+      "base_price_minor": 1000,
+      "admission_links": [
+        "water_treatment",
+        "emergency_water"
+      ],
+      "calibration": "tuned_fictionalized"
+    },
+    {
+      "id": "telecom_spares",
+      "unit": "crate",
+      "mass_kg": 50,
+      "storage_class": "electronics",
+      "base_price_minor": 9000,
+      "admission_links": [
+        "telecom_repair",
+        "warning_and_control"
+      ],
+      "calibration": "tuned_fictionalized"
+    },
+    {
+      "id": "shelter_kits",
+      "unit": "kit",
+      "mass_kg": 100,
+      "storage_class": "dry",
+      "base_price_minor": 3500,
+      "admission_links": [
+        "shelter_capacity",
+        "displacement_recovery"
+      ],
+      "calibration": "tuned_fictionalized"
+    },
+    {
+      "id": "salvage",
+      "unit": "lot",
+      "mass_kg": 50,
+      "storage_class": "salvage",
+      "base_price_minor": 500,
+      "admission_links": [
+        "retired_equipment_recovery",
+        "steel_reclamation"
+      ],
+      "calibration": "tuned_fictionalized"
+    }
+  ],
+  "recipes": [
+    {
+      "id": "electrical_parts_batch",
+      "inputs": {
+        "steel": 1,
+        "copper": 1,
+        "controls": 1,
+        "fuel": 1
+      },
+      "outputs": {
+        "electrical_parts": 2,
+        "salvage": 1
+      },
+      "skill": "technicians",
+      "workers": 2,
+      "work_points": 200,
+      "min_power_bp": 5000,
+      "full_power_work_per_tick": 100,
+      "input_commit": "once_on_start",
+      "fuel_sink": "energy_emissions"
+    },
+    {
+      "id": "transformer_batch",
+      "inputs": {
+        "steel": 4,
+        "copper": 2,
+        "insulation": 2,
+        "controls": 1,
+        "fuel": 4
+      },
+      "outputs": {
+        "transformer": 1,
+        "salvage": 1
+      },
+      "skill": "electricians",
+      "workers": 4,
+      "work_points": 400,
+      "min_power_bp": 5000,
+      "full_power_work_per_tick": 100,
+      "input_commit": "once_on_start",
+      "fuel_sink": "energy_emissions"
+    },
+    {
+      "id": "machine_parts_batch",
+      "inputs": {
+        "steel": 1,
+        "fuel": 1
+      },
+      "outputs": {
+        "machine_parts": 1
+      },
+      "skill": "general",
+      "workers": 2,
+      "work_points": 200,
+      "min_power_bp": 5000,
+      "full_power_work_per_tick": 100,
+      "input_commit": "once_on_start",
+      "fuel_sink": "energy_emissions"
+    },
+    {
+      "id": "telecom_spares_batch",
+      "inputs": {
+        "copper": 1,
+        "controls": 1,
+        "fuel": 1
+      },
+      "outputs": {
+        "telecom_spares": 2,
+        "salvage": 1
+      },
+      "skill": "technicians",
+      "workers": 2,
+      "work_points": 200,
+      "min_power_bp": 5000,
+      "full_power_work_per_tick": 100,
+      "input_commit": "once_on_start",
+      "fuel_sink": "energy_emissions"
+    },
+    {
+      "id": "shelter_kits_batch",
+      "inputs": {
+        "steel": 1,
+        "concrete": 1,
+        "fuel": 1
+      },
+      "outputs": {
+        "shelter_kits": 2
+      },
+      "skill": "general",
+      "workers": 2,
+      "work_points": 200,
+      "min_power_bp": 5000,
+      "full_power_work_per_tick": 100,
+      "input_commit": "once_on_start",
+      "fuel_sink": "energy_emissions"
+    },
+    {
+      "id": "reclaim_steel_batch",
+      "inputs": {
+        "salvage": 2,
+        "fuel": 1
+      },
+      "outputs": {
+        "steel": 1
+      },
+      "skill": "general",
+      "workers": 2,
+      "work_points": 200,
+      "min_power_bp": 5000,
+      "full_power_work_per_tick": 100,
+      "input_commit": "once_on_start",
+      "fuel_sink": "energy_emissions"
+    }
+  ],
+  "families": [
+    {
+      "id": "fabrication",
+      "firm_ids": [
+        "F01",
+        "F02",
+        "F03",
+        "F04",
+        "F05",
+        "F06",
+        "F07",
+        "F08"
+      ]
+    },
+    {
+      "id": "construction_recovery",
+      "firm_ids": [
+        "F09",
+        "F10",
+        "F11",
+        "F12",
+        "F13",
+        "F14",
+        "F15",
+        "F16"
+      ]
+    },
+    {
+      "id": "food_health",
+      "firm_ids": [
+        "F17",
+        "F18",
+        "F19",
+        "F20",
+        "F21",
+        "F22",
+        "F23",
+        "F24",
+        "F25",
+        "F26"
+      ]
+    },
+    {
+      "id": "freight_trade_storage",
+      "firm_ids": [
+        "F27",
+        "F28",
+        "F29",
+        "F30",
+        "F31",
+        "F32",
+        "F33",
+        "F34",
+        "F35",
+        "F36"
+      ]
+    },
+    {
+      "id": "utilities",
+      "firm_ids": [
+        "F37",
+        "F38",
+        "F39",
+        "F40",
+        "F41",
+        "F42",
+        "F43",
+        "F44"
+      ]
+    },
+    {
+      "id": "municipal_civil_defense",
+      "firm_ids": [
+        "F45",
+        "F46",
+        "F47",
+        "F48",
+        "F49",
+        "F50"
+      ]
+    }
+  ],
+  "firms": [
+    {
+      "id": "F01",
+      "family_id": "fabrication",
+      "role": "electrical_parts",
+      "ownership": "private",
+      "district_id": "north",
+      "location_id": "facility_F01",
+      "route_node": "north",
+      "cash_minor": 100000,
+      "opening_equity_minor": 132000,
+      "debt_minor": 0,
+      "inventory_owner_id": "F01",
+      "inventory": {
+        "steel": 4,
+        "copper": 4,
+        "controls": 4,
+        "fuel": 4
+      },
+      "recipe_id": "electrical_parts_batch",
+      "max_active_jobs": 1,
+      "storage_mass_capacity_kg": 10000,
+      "cold_capacity_crates": 0,
+      "decision_period_ticks": 1,
+      "storage_classes": [
+        "dry",
+        "electronics",
+        "fuel",
+        "salvage"
+      ],
+      "opening_inventory_value_minor": 32000,
+      "opening_equipment_value_minor": 0
+    },
+    {
+      "id": "F02",
+      "family_id": "fabrication",
+      "role": "electrical_parts",
+      "ownership": "private",
+      "district_id": "south",
+      "location_id": "facility_F02",
+      "route_node": "south",
+      "cash_minor": 100000,
+      "opening_equity_minor": 132000,
+      "debt_minor": 0,
+      "inventory_owner_id": "F02",
+      "inventory": {
+        "steel": 4,
+        "copper": 4,
+        "controls": 4,
+        "fuel": 4
+      },
+      "recipe_id": "electrical_parts_batch",
+      "max_active_jobs": 1,
+      "storage_mass_capacity_kg": 10000,
+      "cold_capacity_crates": 0,
+      "decision_period_ticks": 1,
+      "storage_classes": [
+        "dry",
+        "electronics",
+        "fuel",
+        "salvage"
+      ],
+      "opening_inventory_value_minor": 32000,
+      "opening_equipment_value_minor": 0
+    },
+    {
+      "id": "F03",
+      "family_id": "fabrication",
+      "role": "electrical_parts",
+      "ownership": "private",
+      "district_id": "north",
+      "location_id": "facility_F03",
+      "route_node": "north",
+      "cash_minor": 100000,
+      "opening_equity_minor": 132000,
+      "debt_minor": 0,
+      "inventory_owner_id": "F03",
+      "inventory": {
+        "steel": 4,
+        "copper": 4,
+        "controls": 4,
+        "fuel": 4
+      },
+      "recipe_id": "electrical_parts_batch",
+      "max_active_jobs": 1,
+      "storage_mass_capacity_kg": 10000,
+      "cold_capacity_crates": 0,
+      "decision_period_ticks": 1,
+      "storage_classes": [
+        "dry",
+        "electronics",
+        "fuel",
+        "salvage"
+      ],
+      "opening_inventory_value_minor": 32000,
+      "opening_equipment_value_minor": 0
+    },
+    {
+      "id": "F04",
+      "family_id": "fabrication",
+      "role": "electrical_parts",
+      "ownership": "private",
+      "district_id": "south",
+      "location_id": "facility_F04",
+      "route_node": "south",
+      "cash_minor": 100000,
+      "opening_equity_minor": 132000,
+      "debt_minor": 0,
+      "inventory_owner_id": "F04",
+      "inventory": {
+        "steel": 4,
+        "copper": 4,
+        "controls": 4,
+        "fuel": 4
+      },
+      "recipe_id": "electrical_parts_batch",
+      "max_active_jobs": 1,
+      "storage_mass_capacity_kg": 10000,
+      "cold_capacity_crates": 0,
+      "decision_period_ticks": 1,
+      "storage_classes": [
+        "dry",
+        "electronics",
+        "fuel",
+        "salvage"
+      ],
+      "opening_inventory_value_minor": 32000,
+      "opening_equipment_value_minor": 0
+    },
+    {
+      "id": "F05",
+      "family_id": "fabrication",
+      "role": "transformer",
+      "ownership": "private",
+      "district_id": "north",
+      "location_id": "facility_F05",
+      "route_node": "industrial_warehouse",
+      "cash_minor": 100000,
+      "opening_equity_minor": 182000,
+      "debt_minor": 0,
+      "inventory_owner_id": "F05",
+      "inventory": {
+        "steel": 16,
+        "copper": 8,
+        "insulation": 8,
+        "controls": 4,
+        "fuel": 16
+      },
+      "recipe_id": "transformer_batch",
+      "max_active_jobs": 1,
+      "storage_mass_capacity_kg": 10000,
+      "cold_capacity_crates": 0,
+      "decision_period_ticks": 1,
+      "storage_classes": [
+        "dry",
+        "electronics",
+        "fuel",
+        "heavy",
+        "salvage"
+      ],
+      "opening_inventory_value_minor": 82000,
+      "opening_equipment_value_minor": 0
+    },
+    {
+      "id": "F06",
+      "family_id": "fabrication",
+      "role": "transformer",
+      "ownership": "private",
+      "district_id": "south",
+      "location_id": "facility_F06",
+      "route_node": "south",
+      "cash_minor": 100000,
+      "opening_equity_minor": 182000,
+      "debt_minor": 0,
+      "inventory_owner_id": "F06",
+      "inventory": {
+        "steel": 16,
+        "copper": 8,
+        "insulation": 8,
+        "controls": 4,
+        "fuel": 16
+      },
+      "recipe_id": "transformer_batch",
+      "max_active_jobs": 1,
+      "storage_mass_capacity_kg": 10000,
+      "cold_capacity_crates": 0,
+      "decision_period_ticks": 1,
+      "storage_classes": [
+        "dry",
+        "electronics",
+        "fuel",
+        "heavy",
+        "salvage"
+      ],
+      "opening_inventory_value_minor": 82000,
+      "opening_equipment_value_minor": 0
+    },
+    {
+      "id": "F07",
+      "family_id": "fabrication",
+      "role": "machine_parts",
+      "ownership": "private",
+      "district_id": "north",
+      "location_id": "facility_F07",
+      "route_node": "north",
+      "cash_minor": 100000,
+      "opening_equity_minor": 110000,
+      "debt_minor": 0,
+      "inventory_owner_id": "F07",
+      "inventory": {
+        "steel": 4,
+        "fuel": 4
+      },
+      "recipe_id": "machine_parts_batch",
+      "max_active_jobs": 1,
+      "storage_mass_capacity_kg": 10000,
+      "cold_capacity_crates": 0,
+      "decision_period_ticks": 1,
+      "storage_classes": [
+        "dry",
+        "fuel"
+      ],
+      "opening_inventory_value_minor": 10000,
+      "opening_equipment_value_minor": 0
+    },
+    {
+      "id": "F08",
+      "family_id": "fabrication",
+      "role": "telecom_spares",
+      "ownership": "private",
+      "district_id": "south",
+      "location_id": "facility_F08",
+      "route_node": "south",
+      "cash_minor": 100000,
+      "opening_equity_minor": 124000,
+      "debt_minor": 0,
+      "inventory_owner_id": "F08",
+      "inventory": {
+        "copper": 4,
+        "controls": 4,
+        "fuel": 4
+      },
+      "recipe_id": "telecom_spares_batch",
+      "max_active_jobs": 1,
+      "storage_mass_capacity_kg": 10000,
+      "cold_capacity_crates": 0,
+      "decision_period_ticks": 1,
+      "storage_classes": [
+        "dry",
+        "electronics",
+        "fuel",
+        "salvage"
+      ],
+      "opening_inventory_value_minor": 24000,
+      "opening_equipment_value_minor": 0
+    },
+    {
+      "id": "F09",
+      "family_id": "construction_recovery",
+      "role": "civil_contractor",
+      "ownership": "private",
+      "district_id": "north",
+      "location_id": "facility_F09",
+      "route_node": "north",
+      "cash_minor": 100000,
+      "opening_equity_minor": 121000,
+      "debt_minor": 0,
+      "inventory_owner_id": "F09",
+      "inventory": {
+        "steel": 4,
+        "concrete": 4,
+        "machine_parts": 2,
+        "fuel": 4
+      },
+      "recipe_id": null,
+      "max_active_jobs": 1,
+      "storage_mass_capacity_kg": 10000,
+      "cold_capacity_crates": 0,
+      "decision_period_ticks": 1,
+      "storage_classes": [
+        "construction",
+        "dry",
+        "fuel",
+        "heavy",
+        "salvage"
+      ],
+      "opening_inventory_value_minor": 21000,
+      "opening_equipment_value_minor": 0
+    },
+    {
+      "id": "F10",
+      "family_id": "construction_recovery",
+      "role": "civil_contractor",
+      "ownership": "private",
+      "district_id": "south",
+      "location_id": "facility_F10",
+      "route_node": "south",
+      "cash_minor": 100000,
+      "opening_equity_minor": 121000,
+      "debt_minor": 0,
+      "inventory_owner_id": "F10",
+      "inventory": {
+        "steel": 4,
+        "concrete": 4,
+        "machine_parts": 2,
+        "fuel": 4
+      },
+      "recipe_id": null,
+      "max_active_jobs": 1,
+      "storage_mass_capacity_kg": 10000,
+      "cold_capacity_crates": 0,
+      "decision_period_ticks": 1,
+      "storage_classes": [
+        "construction",
+        "dry",
+        "fuel",
+        "heavy",
+        "salvage"
+      ],
+      "opening_inventory_value_minor": 21000,
+      "opening_equipment_value_minor": 0
+    },
+    {
+      "id": "F11",
+      "family_id": "construction_recovery",
+      "role": "civil_contractor",
+      "ownership": "private",
+      "district_id": "north",
+      "location_id": "facility_F11",
+      "route_node": "north",
+      "cash_minor": 100000,
+      "opening_equity_minor": 121000,
+      "debt_minor": 0,
+      "inventory_owner_id": "F11",
+      "inventory": {
+        "steel": 4,
+        "concrete": 4,
+        "machine_parts": 2,
+        "fuel": 4
+      },
+      "recipe_id": null,
+      "max_active_jobs": 1,
+      "storage_mass_capacity_kg": 10000,
+      "cold_capacity_crates": 0,
+      "decision_period_ticks": 1,
+      "storage_classes": [
+        "construction",
+        "dry",
+        "fuel",
+        "heavy",
+        "salvage"
+      ],
+      "opening_inventory_value_minor": 21000,
+      "opening_equipment_value_minor": 0
+    },
+    {
+      "id": "F12",
+      "family_id": "construction_recovery",
+      "role": "civil_contractor",
+      "ownership": "private",
+      "district_id": "south",
+      "location_id": "facility_F12",
+      "route_node": "south",
+      "cash_minor": 100000,
+      "opening_equity_minor": 121000,
+      "debt_minor": 0,
+      "inventory_owner_id": "F12",
+      "inventory": {
+        "steel": 4,
+        "concrete": 4,
+        "machine_parts": 2,
+        "fuel": 4
+      },
+      "recipe_id": null,
+      "max_active_jobs": 1,
+      "storage_mass_capacity_kg": 10000,
+      "cold_capacity_crates": 0,
+      "decision_period_ticks": 1,
+      "storage_classes": [
+        "construction",
+        "dry",
+        "fuel",
+        "heavy",
+        "salvage"
+      ],
+      "opening_inventory_value_minor": 21000,
+      "opening_equipment_value_minor": 0
+    },
+    {
+      "id": "F13",
+      "family_id": "construction_recovery",
+      "role": "shelter_kits",
+      "ownership": "private",
+      "district_id": "north",
+      "location_id": "facility_F13",
+      "route_node": "north",
+      "cash_minor": 100000,
+      "opening_equity_minor": 114000,
+      "debt_minor": 0,
+      "inventory_owner_id": "F13",
+      "inventory": {
+        "steel": 4,
+        "concrete": 4,
+        "fuel": 4
+      },
+      "recipe_id": "shelter_kits_batch",
+      "max_active_jobs": 1,
+      "storage_mass_capacity_kg": 10000,
+      "cold_capacity_crates": 0,
+      "decision_period_ticks": 1,
+      "storage_classes": [
+        "construction",
+        "dry",
+        "fuel"
+      ],
+      "opening_inventory_value_minor": 14000,
+      "opening_equipment_value_minor": 0
+    },
+    {
+      "id": "F14",
+      "family_id": "construction_recovery",
+      "role": "shelter_kits",
+      "ownership": "private",
+      "district_id": "south",
+      "location_id": "facility_F14",
+      "route_node": "south",
+      "cash_minor": 100000,
+      "opening_equity_minor": 114000,
+      "debt_minor": 0,
+      "inventory_owner_id": "F14",
+      "inventory": {
+        "steel": 4,
+        "concrete": 4,
+        "fuel": 4
+      },
+      "recipe_id": "shelter_kits_batch",
+      "max_active_jobs": 1,
+      "storage_mass_capacity_kg": 10000,
+      "cold_capacity_crates": 0,
+      "decision_period_ticks": 1,
+      "storage_classes": [
+        "construction",
+        "dry",
+        "fuel"
+      ],
+      "opening_inventory_value_minor": 14000,
+      "opening_equipment_value_minor": 0
+    },
+    {
+      "id": "F15",
+      "family_id": "construction_recovery",
+      "role": "reclaim_steel",
+      "ownership": "private",
+      "district_id": "north",
+      "location_id": "facility_F15",
+      "route_node": "north",
+      "cash_minor": 100000,
+      "opening_equity_minor": 106000,
+      "debt_minor": 0,
+      "inventory_owner_id": "F15",
+      "inventory": {
+        "salvage": 8,
+        "fuel": 4
+      },
+      "recipe_id": "reclaim_steel_batch",
+      "max_active_jobs": 1,
+      "storage_mass_capacity_kg": 10000,
+      "cold_capacity_crates": 0,
+      "decision_period_ticks": 1,
+      "storage_classes": [
+        "dry",
+        "fuel",
+        "salvage"
+      ],
+      "opening_inventory_value_minor": 6000,
+      "opening_equipment_value_minor": 0
+    },
+    {
+      "id": "F16",
+      "family_id": "construction_recovery",
+      "role": "reclaim_steel",
+      "ownership": "private",
+      "district_id": "south",
+      "location_id": "facility_F16",
+      "route_node": "south",
+      "cash_minor": 100000,
+      "opening_equity_minor": 106000,
+      "debt_minor": 0,
+      "inventory_owner_id": "F16",
+      "inventory": {
+        "salvage": 8,
+        "fuel": 4
+      },
+      "recipe_id": "reclaim_steel_batch",
+      "max_active_jobs": 1,
+      "storage_mass_capacity_kg": 10000,
+      "cold_capacity_crates": 0,
+      "decision_period_ticks": 1,
+      "storage_classes": [
+        "dry",
+        "fuel",
+        "salvage"
+      ],
+      "opening_inventory_value_minor": 6000,
+      "opening_equipment_value_minor": 0
+    },
+    {
+      "id": "F17",
+      "family_id": "food_health",
+      "role": "food_distributor",
+      "ownership": "private",
+      "district_id": "north",
+      "location_id": "facility_F17",
+      "route_node": "north",
+      "cash_minor": 100000,
+      "opening_equity_minor": 104000,
+      "debt_minor": 0,
+      "inventory_owner_id": "F17",
+      "inventory": {
+        "food": 20
+      },
+      "recipe_id": null,
+      "max_active_jobs": 1,
+      "storage_mass_capacity_kg": 10000,
+      "cold_capacity_crates": 0,
+      "decision_period_ticks": 1,
+      "storage_classes": [
+        "dry"
+      ],
+      "opening_inventory_value_minor": 4000,
+      "opening_equipment_value_minor": 0
+    },
+    {
+      "id": "F18",
+      "family_id": "food_health",
+      "role": "food_distributor",
+      "ownership": "private",
+      "district_id": "south",
+      "location_id": "facility_F18",
+      "route_node": "south",
+      "cash_minor": 100000,
+      "opening_equity_minor": 104000,
+      "debt_minor": 0,
+      "inventory_owner_id": "F18",
+      "inventory": {
+        "food": 20
+      },
+      "recipe_id": null,
+      "max_active_jobs": 1,
+      "storage_mass_capacity_kg": 10000,
+      "cold_capacity_crates": 0,
+      "decision_period_ticks": 1,
+      "storage_classes": [
+        "dry"
+      ],
+      "opening_inventory_value_minor": 4000,
+      "opening_equipment_value_minor": 0
+    },
+    {
+      "id": "F19",
+      "family_id": "food_health",
+      "role": "food_distributor",
+      "ownership": "private",
+      "district_id": "north",
+      "location_id": "facility_F19",
+      "route_node": "north",
+      "cash_minor": 100000,
+      "opening_equity_minor": 104000,
+      "debt_minor": 0,
+      "inventory_owner_id": "F19",
+      "inventory": {
+        "food": 20
+      },
+      "recipe_id": null,
+      "max_active_jobs": 1,
+      "storage_mass_capacity_kg": 10000,
+      "cold_capacity_crates": 0,
+      "decision_period_ticks": 1,
+      "storage_classes": [
+        "dry"
+      ],
+      "opening_inventory_value_minor": 4000,
+      "opening_equipment_value_minor": 0
+    },
+    {
+      "id": "F20",
+      "family_id": "food_health",
+      "role": "food_distributor",
+      "ownership": "private",
+      "district_id": "south",
+      "location_id": "facility_F20",
+      "route_node": "south",
+      "cash_minor": 100000,
+      "opening_equity_minor": 104000,
+      "debt_minor": 0,
+      "inventory_owner_id": "F20",
+      "inventory": {
+        "food": 20
+      },
+      "recipe_id": null,
+      "max_active_jobs": 1,
+      "storage_mass_capacity_kg": 10000,
+      "cold_capacity_crates": 0,
+      "decision_period_ticks": 1,
+      "storage_classes": [
+        "dry"
+      ],
+      "opening_inventory_value_minor": 4000,
+      "opening_equipment_value_minor": 0
+    },
+    {
+      "id": "F21",
+      "family_id": "food_health",
+      "role": "clinic",
+      "ownership": "private",
+      "district_id": "north",
+      "location_id": "facility_F21",
+      "route_node": "north",
+      "cash_minor": 100000,
+      "opening_equity_minor": 137000,
+      "debt_minor": 0,
+      "inventory_owner_id": "F21",
+      "inventory": {
+        "medicine": 10,
+        "fuel": 6,
+        "water_chemicals": 4
+      },
+      "recipe_id": null,
+      "max_active_jobs": 1,
+      "storage_mass_capacity_kg": 10000,
+      "cold_capacity_crates": 100,
+      "decision_period_ticks": 1,
+      "storage_classes": [
+        "chemical",
+        "cold",
+        "fuel"
+      ],
+      "care_tariff_minor": 4000,
+      "base_care_demand_per_tick": 1,
+      "max_care_per_tick": 4,
+      "clinicians_per_care": 1,
+      "opening_inventory_value_minor": 27000,
+      "opening_equipment_value_minor": 10000
+    },
+    {
+      "id": "F22",
+      "family_id": "food_health",
+      "role": "clinic",
+      "ownership": "private",
+      "district_id": "south",
+      "location_id": "facility_F22",
+      "route_node": "south",
+      "cash_minor": 100000,
+      "opening_equity_minor": 137000,
+      "debt_minor": 0,
+      "inventory_owner_id": "F22",
+      "inventory": {
+        "medicine": 10,
+        "fuel": 6,
+        "water_chemicals": 4
+      },
+      "recipe_id": null,
+      "max_active_jobs": 1,
+      "storage_mass_capacity_kg": 10000,
+      "cold_capacity_crates": 100,
+      "decision_period_ticks": 1,
+      "storage_classes": [
+        "chemical",
+        "cold",
+        "fuel"
+      ],
+      "care_tariff_minor": 4000,
+      "base_care_demand_per_tick": 1,
+      "max_care_per_tick": 4,
+      "clinicians_per_care": 1,
+      "opening_inventory_value_minor": 27000,
+      "opening_equipment_value_minor": 10000
+    },
+    {
+      "id": "F23",
+      "family_id": "food_health",
+      "role": "clinic",
+      "ownership": "private",
+      "district_id": "north",
+      "location_id": "facility_F23",
+      "route_node": "north",
+      "cash_minor": 100000,
+      "opening_equity_minor": 137000,
+      "debt_minor": 0,
+      "inventory_owner_id": "F23",
+      "inventory": {
+        "medicine": 10,
+        "fuel": 6,
+        "water_chemicals": 4
+      },
+      "recipe_id": null,
+      "max_active_jobs": 1,
+      "storage_mass_capacity_kg": 10000,
+      "cold_capacity_crates": 100,
+      "decision_period_ticks": 1,
+      "storage_classes": [
+        "chemical",
+        "cold",
+        "fuel"
+      ],
+      "care_tariff_minor": 4000,
+      "base_care_demand_per_tick": 1,
+      "max_care_per_tick": 4,
+      "clinicians_per_care": 1,
+      "opening_inventory_value_minor": 27000,
+      "opening_equipment_value_minor": 10000
+    },
+    {
+      "id": "F24",
+      "family_id": "food_health",
+      "role": "clinic",
+      "ownership": "private",
+      "district_id": "south",
+      "location_id": "facility_F24",
+      "route_node": "south",
+      "cash_minor": 100000,
+      "opening_equity_minor": 137000,
+      "debt_minor": 0,
+      "inventory_owner_id": "F24",
+      "inventory": {
+        "medicine": 10,
+        "fuel": 6,
+        "water_chemicals": 4
+      },
+      "recipe_id": null,
+      "max_active_jobs": 1,
+      "storage_mass_capacity_kg": 10000,
+      "cold_capacity_crates": 100,
+      "decision_period_ticks": 1,
+      "storage_classes": [
+        "chemical",
+        "cold",
+        "fuel"
+      ],
+      "care_tariff_minor": 4000,
+      "base_care_demand_per_tick": 1,
+      "max_care_per_tick": 4,
+      "clinicians_per_care": 1,
+      "opening_inventory_value_minor": 27000,
+      "opening_equipment_value_minor": 10000
+    },
+    {
+      "id": "F25",
+      "family_id": "food_health",
+      "role": "cold_store",
+      "ownership": "private",
+      "district_id": "north",
+      "location_id": "facility_F25",
+      "route_node": "north",
+      "cash_minor": 100000,
+      "opening_equity_minor": 153000,
+      "debt_minor": 0,
+      "inventory_owner_id": "F25",
+      "inventory": {
+        "medicine": 20,
+        "fuel": 6
+      },
+      "recipe_id": null,
+      "max_active_jobs": 1,
+      "storage_mass_capacity_kg": 10000,
+      "cold_capacity_crates": 100,
+      "decision_period_ticks": 1,
+      "storage_classes": [
+        "cold",
+        "fuel"
+      ],
+      "opening_inventory_value_minor": 43000,
+      "opening_equipment_value_minor": 10000
+    },
+    {
+      "id": "F26",
+      "family_id": "food_health",
+      "role": "cold_store",
+      "ownership": "private",
+      "district_id": "south",
+      "location_id": "facility_F26",
+      "route_node": "south",
+      "cash_minor": 100000,
+      "opening_equity_minor": 153000,
+      "debt_minor": 0,
+      "inventory_owner_id": "F26",
+      "inventory": {
+        "medicine": 20,
+        "fuel": 6
+      },
+      "recipe_id": null,
+      "max_active_jobs": 1,
+      "storage_mass_capacity_kg": 10000,
+      "cold_capacity_crates": 100,
+      "decision_period_ticks": 1,
+      "storage_classes": [
+        "cold",
+        "fuel"
+      ],
+      "opening_inventory_value_minor": 43000,
+      "opening_equipment_value_minor": 10000
+    },
+    {
+      "id": "F27",
+      "family_id": "freight_trade_storage",
+      "role": "warehouse",
+      "ownership": "public",
+      "district_id": "north",
+      "location_id": "facility_F27",
+      "route_node": "north_warehouse",
+      "cash_minor": 100000,
+      "opening_equity_minor": 100000,
+      "debt_minor": 0,
+      "inventory_owner_id": "treasury",
+      "inventory": {
+        "steel": 20,
+        "copper": 10,
+        "insulation": 10,
+        "controls": 6,
+        "electrical_parts": 20,
+        "transformer": 0,
+        "fuel": 60,
+        "food": 120,
+        "medicine": 30,
+        "ammunition": 12,
+        "concrete": 12,
+        "machine_parts": 12,
+        "water_chemicals": 12,
+        "telecom_spares": 6,
+        "shelter_kits": 20,
+        "salvage": 0
+      },
+      "recipe_id": null,
+      "max_active_jobs": 1,
+      "storage_mass_capacity_kg": 50000,
+      "cold_capacity_crates": 100,
+      "decision_period_ticks": 1,
+      "storage_classes": [
+        "chemical",
+        "cold",
+        "construction",
+        "controlled",
+        "dry",
+        "electronics",
+        "fuel",
+        "heavy",
+        "salvage"
+      ],
+      "opening_inventory_value_minor": 0,
+      "opening_equipment_value_minor": 0
+    },
+    {
+      "id": "F28",
+      "family_id": "freight_trade_storage",
+      "role": "warehouse",
+      "ownership": "private",
+      "district_id": "south",
+      "location_id": "facility_F28",
+      "route_node": "south_warehouse",
+      "cash_minor": 100000,
+      "opening_equity_minor": 100000,
+      "debt_minor": 0,
+      "inventory_owner_id": "treasury",
+      "inventory": {
+        "food": 60,
+        "medicine": 20,
+        "fuel": 20
+      },
+      "recipe_id": null,
+      "max_active_jobs": 1,
+      "storage_mass_capacity_kg": 50000,
+      "cold_capacity_crates": 100,
+      "decision_period_ticks": 1,
+      "storage_classes": [
+        "chemical",
+        "cold",
+        "construction",
+        "controlled",
+        "dry",
+        "electronics",
+        "fuel",
+        "heavy",
+        "salvage"
+      ],
+      "opening_inventory_value_minor": 0,
+      "opening_equipment_value_minor": 0
+    },
+    {
+      "id": "F29",
+      "family_id": "freight_trade_storage",
+      "role": "warehouse",
+      "ownership": "private",
+      "district_id": "north",
+      "location_id": "facility_F29",
+      "route_node": "port",
+      "cash_minor": 100000,
+      "opening_equity_minor": 355000,
+      "debt_minor": 0,
+      "inventory_owner_id": "F29",
+      "inventory": {
+        "steel": 40,
+        "copper": 20,
+        "controls": 10,
+        "concrete": 40,
+        "ammunition": 20
+      },
+      "recipe_id": null,
+      "max_active_jobs": 1,
+      "storage_mass_capacity_kg": 50000,
+      "cold_capacity_crates": 100,
+      "decision_period_ticks": 1,
+      "storage_classes": [
+        "chemical",
+        "cold",
+        "construction",
+        "controlled",
+        "dry",
+        "electronics",
+        "fuel",
+        "heavy",
+        "salvage"
+      ],
+      "opening_inventory_value_minor": 255000,
+      "opening_equipment_value_minor": 0
+    },
+    {
+      "id": "F30",
+      "family_id": "freight_trade_storage",
+      "role": "warehouse",
+      "ownership": "private",
+      "district_id": "south",
+      "location_id": "facility_F30",
+      "route_node": "industrial_warehouse",
+      "cash_minor": 100000,
+      "opening_equity_minor": 296000,
+      "debt_minor": 0,
+      "inventory_owner_id": "F30",
+      "inventory": {
+        "electrical_parts": 12,
+        "steel": 20,
+        "copper": 10,
+        "insulation": 10,
+        "controls": 8
+      },
+      "recipe_id": null,
+      "max_active_jobs": 1,
+      "storage_mass_capacity_kg": 50000,
+      "cold_capacity_crates": 100,
+      "decision_period_ticks": 1,
+      "storage_classes": [
+        "chemical",
+        "cold",
+        "construction",
+        "controlled",
+        "dry",
+        "electronics",
+        "fuel",
+        "heavy",
+        "salvage"
+      ],
+      "opening_inventory_value_minor": 196000,
+      "opening_equipment_value_minor": 0
+    },
+    {
+      "id": "F31",
+      "family_id": "freight_trade_storage",
+      "role": "import_agent",
+      "ownership": "private",
+      "district_id": "north",
+      "location_id": "facility_F31",
+      "route_node": "port",
+      "cash_minor": 100000,
+      "opening_equity_minor": 100000,
+      "debt_minor": 0,
+      "inventory_owner_id": "F31",
+      "inventory": {},
+      "recipe_id": null,
+      "max_active_jobs": 1,
+      "storage_mass_capacity_kg": 10000,
+      "cold_capacity_crates": 0,
+      "decision_period_ticks": 1,
+      "storage_classes": [],
+      "opening_inventory_value_minor": 0,
+      "opening_equipment_value_minor": 0
+    },
+    {
+      "id": "F32",
+      "family_id": "freight_trade_storage",
+      "role": "import_agent",
+      "ownership": "private",
+      "district_id": "south",
+      "location_id": "facility_F32",
+      "route_node": "port",
+      "cash_minor": 100000,
+      "opening_equity_minor": 100000,
+      "debt_minor": 0,
+      "inventory_owner_id": "F32",
+      "inventory": {},
+      "recipe_id": null,
+      "max_active_jobs": 1,
+      "storage_mass_capacity_kg": 10000,
+      "cold_capacity_crates": 0,
+      "decision_period_ticks": 1,
+      "storage_classes": [],
+      "opening_inventory_value_minor": 0,
+      "opening_equipment_value_minor": 0
+    },
+    {
+      "id": "F33",
+      "family_id": "freight_trade_storage",
+      "role": "heavy_carrier",
+      "ownership": "private",
+      "district_id": "north",
+      "location_id": "facility_F33",
+      "route_node": "north",
+      "cash_minor": 100000,
+      "opening_equity_minor": 146000,
+      "debt_minor": 0,
+      "inventory_owner_id": "F33",
+      "inventory": {
+        "fuel": 12
+      },
+      "recipe_id": null,
+      "max_active_jobs": 1,
+      "storage_mass_capacity_kg": 10000,
+      "cold_capacity_crates": 0,
+      "decision_period_ticks": 1,
+      "storage_classes": [
+        "fuel"
+      ],
+      "opening_inventory_value_minor": 6000,
+      "opening_equipment_value_minor": 40000
+    },
+    {
+      "id": "F34",
+      "family_id": "freight_trade_storage",
+      "role": "heavy_carrier",
+      "ownership": "private",
+      "district_id": "south",
+      "location_id": "facility_F34",
+      "route_node": "south",
+      "cash_minor": 100000,
+      "opening_equity_minor": 146000,
+      "debt_minor": 0,
+      "inventory_owner_id": "F34",
+      "inventory": {
+        "fuel": 12
+      },
+      "recipe_id": null,
+      "max_active_jobs": 1,
+      "storage_mass_capacity_kg": 10000,
+      "cold_capacity_crates": 0,
+      "decision_period_ticks": 1,
+      "storage_classes": [
+        "fuel"
+      ],
+      "opening_inventory_value_minor": 6000,
+      "opening_equipment_value_minor": 40000
+    },
+    {
+      "id": "F35",
+      "family_id": "freight_trade_storage",
+      "role": "light_carrier",
+      "ownership": "private",
+      "district_id": "north",
+      "location_id": "facility_F35",
+      "route_node": "north",
+      "cash_minor": 100000,
+      "opening_equity_minor": 146000,
+      "debt_minor": 0,
+      "inventory_owner_id": "F35",
+      "inventory": {
+        "fuel": 12
+      },
+      "recipe_id": null,
+      "max_active_jobs": 1,
+      "storage_mass_capacity_kg": 10000,
+      "cold_capacity_crates": 0,
+      "decision_period_ticks": 1,
+      "storage_classes": [
+        "fuel"
+      ],
+      "opening_inventory_value_minor": 6000,
+      "opening_equipment_value_minor": 40000
+    },
+    {
+      "id": "F36",
+      "family_id": "freight_trade_storage",
+      "role": "light_carrier",
+      "ownership": "private",
+      "district_id": "south",
+      "location_id": "facility_F36",
+      "route_node": "south",
+      "cash_minor": 100000,
+      "opening_equity_minor": 146000,
+      "debt_minor": 0,
+      "inventory_owner_id": "F36",
+      "inventory": {
+        "fuel": 12
+      },
+      "recipe_id": null,
+      "max_active_jobs": 1,
+      "storage_mass_capacity_kg": 10000,
+      "cold_capacity_crates": 0,
+      "decision_period_ticks": 1,
+      "storage_classes": [
+        "fuel"
+      ],
+      "opening_inventory_value_minor": 6000,
+      "opening_equipment_value_minor": 40000
+    },
+    {
+      "id": "F37",
+      "family_id": "utilities",
+      "role": "power",
+      "ownership": "public",
+      "district_id": "north",
+      "location_id": "facility_F37",
+      "route_node": "north",
+      "cash_minor": 100000,
+      "opening_equity_minor": 164000,
+      "debt_minor": 0,
+      "inventory_owner_id": "F37",
+      "inventory": {
+        "electrical_parts": 4,
+        "insulation": 2
+      },
+      "recipe_id": null,
+      "max_active_jobs": 1,
+      "storage_mass_capacity_kg": 10000,
+      "cold_capacity_crates": 0,
+      "decision_period_ticks": 1,
+      "storage_classes": [
+        "construction",
+        "dry",
+        "fuel",
+        "heavy",
+        "salvage"
+      ],
+      "opening_inventory_value_minor": 34000,
+      "opening_equipment_value_minor": 30000
+    },
+    {
+      "id": "F38",
+      "family_id": "utilities",
+      "role": "power",
+      "ownership": "public",
+      "district_id": "south",
+      "location_id": "facility_F38",
+      "route_node": "south",
+      "cash_minor": 100000,
+      "opening_equity_minor": 164000,
+      "debt_minor": 0,
+      "inventory_owner_id": "F38",
+      "inventory": {
+        "electrical_parts": 4,
+        "insulation": 2
+      },
+      "recipe_id": null,
+      "max_active_jobs": 1,
+      "storage_mass_capacity_kg": 10000,
+      "cold_capacity_crates": 0,
+      "decision_period_ticks": 1,
+      "storage_classes": [
+        "construction",
+        "dry",
+        "fuel",
+        "heavy",
+        "salvage"
+      ],
+      "opening_inventory_value_minor": 34000,
+      "opening_equipment_value_minor": 30000
+    },
+    {
+      "id": "F39",
+      "family_id": "utilities",
+      "role": "water",
+      "ownership": "public",
+      "district_id": "north",
+      "location_id": "facility_F39",
+      "route_node": "north",
+      "cash_minor": 100000,
+      "opening_equity_minor": 119000,
+      "debt_minor": 0,
+      "inventory_owner_id": "F39",
+      "inventory": {
+        "water_chemicals": 12,
+        "machine_parts": 2
+      },
+      "recipe_id": null,
+      "max_active_jobs": 1,
+      "storage_mass_capacity_kg": 10000,
+      "cold_capacity_crates": 0,
+      "decision_period_ticks": 1,
+      "storage_classes": [
+        "chemical",
+        "dry"
+      ],
+      "opening_inventory_value_minor": 19000,
+      "opening_equipment_value_minor": 0
+    },
+    {
+      "id": "F40",
+      "family_id": "utilities",
+      "role": "water",
+      "ownership": "public",
+      "district_id": "south",
+      "location_id": "facility_F40",
+      "route_node": "south",
+      "cash_minor": 100000,
+      "opening_equity_minor": 119000,
+      "debt_minor": 0,
+      "inventory_owner_id": "F40",
+      "inventory": {
+        "water_chemicals": 12,
+        "machine_parts": 2
+      },
+      "recipe_id": null,
+      "max_active_jobs": 1,
+      "storage_mass_capacity_kg": 10000,
+      "cold_capacity_crates": 0,
+      "decision_period_ticks": 1,
+      "storage_classes": [
+        "chemical",
+        "dry"
+      ],
+      "opening_inventory_value_minor": 19000,
+      "opening_equipment_value_minor": 0
+    },
+    {
+      "id": "F41",
+      "family_id": "utilities",
+      "role": "telecom",
+      "ownership": "public",
+      "district_id": "north",
+      "location_id": "facility_F41",
+      "route_node": "north",
+      "cash_minor": 100000,
+      "opening_equity_minor": 136000,
+      "debt_minor": 0,
+      "inventory_owner_id": "F41",
+      "inventory": {
+        "telecom_spares": 4
+      },
+      "recipe_id": null,
+      "max_active_jobs": 1,
+      "storage_mass_capacity_kg": 10000,
+      "cold_capacity_crates": 0,
+      "decision_period_ticks": 1,
+      "storage_classes": [
+        "electronics"
+      ],
+      "opening_inventory_value_minor": 36000,
+      "opening_equipment_value_minor": 0
+    },
+    {
+      "id": "F42",
+      "family_id": "utilities",
+      "role": "telecom",
+      "ownership": "public",
+      "district_id": "south",
+      "location_id": "facility_F42",
+      "route_node": "south",
+      "cash_minor": 100000,
+      "opening_equity_minor": 136000,
+      "debt_minor": 0,
+      "inventory_owner_id": "F42",
+      "inventory": {
+        "telecom_spares": 4
+      },
+      "recipe_id": null,
+      "max_active_jobs": 1,
+      "storage_mass_capacity_kg": 10000,
+      "cold_capacity_crates": 0,
+      "decision_period_ticks": 1,
+      "storage_classes": [
+        "electronics"
+      ],
+      "opening_inventory_value_minor": 36000,
+      "opening_equipment_value_minor": 0
+    },
+    {
+      "id": "F43",
+      "family_id": "utilities",
+      "role": "fuel_depot",
+      "ownership": "private",
+      "district_id": "north",
+      "location_id": "facility_F43",
+      "route_node": "north",
+      "cash_minor": 100000,
+      "opening_equity_minor": 130000,
+      "debt_minor": 0,
+      "inventory_owner_id": "F43",
+      "inventory": {
+        "fuel": 60
+      },
+      "recipe_id": null,
+      "max_active_jobs": 1,
+      "storage_mass_capacity_kg": 10000,
+      "cold_capacity_crates": 0,
+      "decision_period_ticks": 1,
+      "storage_classes": [
+        "fuel"
+      ],
+      "opening_inventory_value_minor": 30000,
+      "opening_equipment_value_minor": 0
+    },
+    {
+      "id": "F44",
+      "family_id": "utilities",
+      "role": "fuel_depot",
+      "ownership": "private",
+      "district_id": "south",
+      "location_id": "facility_F44",
+      "route_node": "south",
+      "cash_minor": 100000,
+      "opening_equity_minor": 130000,
+      "debt_minor": 0,
+      "inventory_owner_id": "F44",
+      "inventory": {
+        "fuel": 60
+      },
+      "recipe_id": null,
+      "max_active_jobs": 1,
+      "storage_mass_capacity_kg": 10000,
+      "cold_capacity_crates": 0,
+      "decision_period_ticks": 1,
+      "storage_classes": [
+        "fuel"
+      ],
+      "opening_inventory_value_minor": 30000,
+      "opening_equipment_value_minor": 0
+    },
+    {
+      "id": "F45",
+      "family_id": "municipal_civil_defense",
+      "role": "repair_contractor",
+      "ownership": "private",
+      "district_id": "north",
+      "location_id": "facility_F45",
+      "route_node": "north",
+      "cash_minor": 100000,
+      "opening_equity_minor": 146000,
+      "debt_minor": 0,
+      "inventory_owner_id": "F45",
+      "inventory": {
+        "electrical_parts": 4,
+        "machine_parts": 4
+      },
+      "recipe_id": null,
+      "max_active_jobs": 1,
+      "storage_mass_capacity_kg": 10000,
+      "cold_capacity_crates": 0,
+      "decision_period_ticks": 1,
+      "storage_classes": [
+        "construction",
+        "dry",
+        "electronics",
+        "fuel",
+        "heavy",
+        "salvage"
+      ],
+      "opening_inventory_value_minor": 46000,
+      "opening_equipment_value_minor": 0
+    },
+    {
+      "id": "F46",
+      "family_id": "municipal_civil_defense",
+      "role": "repair_contractor",
+      "ownership": "private",
+      "district_id": "south",
+      "location_id": "facility_F46",
+      "route_node": "south",
+      "cash_minor": 100000,
+      "opening_equity_minor": 146000,
+      "debt_minor": 0,
+      "inventory_owner_id": "F46",
+      "inventory": {
+        "electrical_parts": 4,
+        "machine_parts": 4
+      },
+      "recipe_id": null,
+      "max_active_jobs": 1,
+      "storage_mass_capacity_kg": 10000,
+      "cold_capacity_crates": 0,
+      "decision_period_ticks": 1,
+      "storage_classes": [
+        "construction",
+        "dry",
+        "electronics",
+        "fuel",
+        "heavy",
+        "salvage"
+      ],
+      "opening_inventory_value_minor": 46000,
+      "opening_equipment_value_minor": 0
+    },
+    {
+      "id": "F47",
+      "family_id": "municipal_civil_defense",
+      "role": "repair_contractor",
+      "ownership": "private",
+      "district_id": "north",
+      "location_id": "facility_F47",
+      "route_node": "north",
+      "cash_minor": 100000,
+      "opening_equity_minor": 146000,
+      "debt_minor": 0,
+      "inventory_owner_id": "F47",
+      "inventory": {
+        "electrical_parts": 4,
+        "machine_parts": 4
+      },
+      "recipe_id": null,
+      "max_active_jobs": 1,
+      "storage_mass_capacity_kg": 10000,
+      "cold_capacity_crates": 0,
+      "decision_period_ticks": 1,
+      "storage_classes": [
+        "construction",
+        "dry",
+        "electronics",
+        "fuel",
+        "heavy",
+        "salvage"
+      ],
+      "opening_inventory_value_minor": 46000,
+      "opening_equipment_value_minor": 0
+    },
+    {
+      "id": "F48",
+      "family_id": "municipal_civil_defense",
+      "role": "civil_defense",
+      "ownership": "public",
+      "district_id": "north",
+      "location_id": "facility_F48",
+      "route_node": "north",
+      "cash_minor": 100000,
+      "opening_equity_minor": 186000,
+      "debt_minor": 0,
+      "inventory_owner_id": "F48",
+      "inventory": {
+        "ammunition": 8,
+        "fuel": 12
+      },
+      "recipe_id": null,
+      "max_active_jobs": 1,
+      "storage_mass_capacity_kg": 10000,
+      "cold_capacity_crates": 0,
+      "decision_period_ticks": 1,
+      "storage_classes": [
+        "controlled",
+        "fuel"
+      ],
+      "opening_inventory_value_minor": 26000,
+      "opening_equipment_value_minor": 60000
+    },
+    {
+      "id": "F49",
+      "family_id": "municipal_civil_defense",
+      "role": "shelter_operator",
+      "ownership": "public",
+      "district_id": "north",
+      "location_id": "facility_F49",
+      "route_node": "north",
+      "cash_minor": 100000,
+      "opening_equity_minor": 147000,
+      "debt_minor": 0,
+      "inventory_owner_id": "F49",
+      "inventory": {
+        "shelter_kits": 10,
+        "food": 20,
+        "medicine": 4
+      },
+      "recipe_id": null,
+      "max_active_jobs": 1,
+      "storage_mass_capacity_kg": 10000,
+      "cold_capacity_crates": 10,
+      "decision_period_ticks": 1,
+      "storage_classes": [
+        "cold",
+        "dry"
+      ],
+      "opening_inventory_value_minor": 47000,
+      "opening_equipment_value_minor": 0
+    },
+    {
+      "id": "F50",
+      "family_id": "municipal_civil_defense",
+      "role": "housing",
+      "ownership": "public",
+      "district_id": "south",
+      "location_id": "facility_F50",
+      "route_node": "south",
+      "cash_minor": 100000,
+      "opening_equity_minor": 152000,
+      "debt_minor": 0,
+      "inventory_owner_id": "F50",
+      "inventory": {
+        "concrete": 8,
+        "steel": 8,
+        "shelter_kits": 8
+      },
+      "recipe_id": null,
+      "max_active_jobs": 1,
+      "storage_mass_capacity_kg": 10000,
+      "cold_capacity_crates": 0,
+      "decision_period_ticks": 1,
+      "storage_classes": [
+        "construction",
+        "dry"
+      ],
+      "opening_inventory_value_minor": 52000,
+      "opening_equipment_value_minor": 0
+    }
+  ],
+  "opening_stocks": [
+    {
+      "id": "F01_steel_opening",
+      "owner_id": "F01",
+      "custodian_id": "F01",
+      "location_id": "facility_F01",
+      "resource_id": "steel",
+      "quantity": 4,
+      "available": 4,
+      "reserved": 0,
+      "opening_unit_cost_minor": 2000,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F01_copper_opening",
+      "owner_id": "F01",
+      "custodian_id": "F01",
+      "location_id": "facility_F01",
+      "resource_id": "copper",
+      "quantity": 4,
+      "available": 4,
+      "reserved": 0,
+      "opening_unit_cost_minor": 3000,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F01_controls_opening",
+      "owner_id": "F01",
+      "custodian_id": "F01",
+      "location_id": "facility_F01",
+      "resource_id": "controls",
+      "quantity": 4,
+      "available": 4,
+      "reserved": 0,
+      "opening_unit_cost_minor": 2500,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F01_fuel_opening",
+      "owner_id": "F01",
+      "custodian_id": "F01",
+      "location_id": "facility_F01",
+      "resource_id": "fuel",
+      "quantity": 4,
+      "available": 4,
+      "reserved": 0,
+      "opening_unit_cost_minor": 500,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F02_steel_opening",
+      "owner_id": "F02",
+      "custodian_id": "F02",
+      "location_id": "facility_F02",
+      "resource_id": "steel",
+      "quantity": 4,
+      "available": 4,
+      "reserved": 0,
+      "opening_unit_cost_minor": 2000,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F02_copper_opening",
+      "owner_id": "F02",
+      "custodian_id": "F02",
+      "location_id": "facility_F02",
+      "resource_id": "copper",
+      "quantity": 4,
+      "available": 4,
+      "reserved": 0,
+      "opening_unit_cost_minor": 3000,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F02_controls_opening",
+      "owner_id": "F02",
+      "custodian_id": "F02",
+      "location_id": "facility_F02",
+      "resource_id": "controls",
+      "quantity": 4,
+      "available": 4,
+      "reserved": 0,
+      "opening_unit_cost_minor": 2500,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F02_fuel_opening",
+      "owner_id": "F02",
+      "custodian_id": "F02",
+      "location_id": "facility_F02",
+      "resource_id": "fuel",
+      "quantity": 4,
+      "available": 4,
+      "reserved": 0,
+      "opening_unit_cost_minor": 500,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F03_steel_opening",
+      "owner_id": "F03",
+      "custodian_id": "F03",
+      "location_id": "facility_F03",
+      "resource_id": "steel",
+      "quantity": 4,
+      "available": 4,
+      "reserved": 0,
+      "opening_unit_cost_minor": 2000,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F03_copper_opening",
+      "owner_id": "F03",
+      "custodian_id": "F03",
+      "location_id": "facility_F03",
+      "resource_id": "copper",
+      "quantity": 4,
+      "available": 4,
+      "reserved": 0,
+      "opening_unit_cost_minor": 3000,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F03_controls_opening",
+      "owner_id": "F03",
+      "custodian_id": "F03",
+      "location_id": "facility_F03",
+      "resource_id": "controls",
+      "quantity": 4,
+      "available": 4,
+      "reserved": 0,
+      "opening_unit_cost_minor": 2500,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F03_fuel_opening",
+      "owner_id": "F03",
+      "custodian_id": "F03",
+      "location_id": "facility_F03",
+      "resource_id": "fuel",
+      "quantity": 4,
+      "available": 4,
+      "reserved": 0,
+      "opening_unit_cost_minor": 500,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F04_steel_opening",
+      "owner_id": "F04",
+      "custodian_id": "F04",
+      "location_id": "facility_F04",
+      "resource_id": "steel",
+      "quantity": 4,
+      "available": 4,
+      "reserved": 0,
+      "opening_unit_cost_minor": 2000,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F04_copper_opening",
+      "owner_id": "F04",
+      "custodian_id": "F04",
+      "location_id": "facility_F04",
+      "resource_id": "copper",
+      "quantity": 4,
+      "available": 4,
+      "reserved": 0,
+      "opening_unit_cost_minor": 3000,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F04_controls_opening",
+      "owner_id": "F04",
+      "custodian_id": "F04",
+      "location_id": "facility_F04",
+      "resource_id": "controls",
+      "quantity": 4,
+      "available": 4,
+      "reserved": 0,
+      "opening_unit_cost_minor": 2500,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F04_fuel_opening",
+      "owner_id": "F04",
+      "custodian_id": "F04",
+      "location_id": "facility_F04",
+      "resource_id": "fuel",
+      "quantity": 4,
+      "available": 4,
+      "reserved": 0,
+      "opening_unit_cost_minor": 500,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F05_steel_opening",
+      "owner_id": "F05",
+      "custodian_id": "F05",
+      "location_id": "facility_F05",
+      "resource_id": "steel",
+      "quantity": 16,
+      "available": 16,
+      "reserved": 0,
+      "opening_unit_cost_minor": 2000,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F05_copper_opening",
+      "owner_id": "F05",
+      "custodian_id": "F05",
+      "location_id": "facility_F05",
+      "resource_id": "copper",
+      "quantity": 8,
+      "available": 8,
+      "reserved": 0,
+      "opening_unit_cost_minor": 3000,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F05_insulation_opening",
+      "owner_id": "F05",
+      "custodian_id": "F05",
+      "location_id": "facility_F05",
+      "resource_id": "insulation",
+      "quantity": 8,
+      "available": 8,
+      "reserved": 0,
+      "opening_unit_cost_minor": 1000,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F05_controls_opening",
+      "owner_id": "F05",
+      "custodian_id": "F05",
+      "location_id": "facility_F05",
+      "resource_id": "controls",
+      "quantity": 4,
+      "available": 4,
+      "reserved": 0,
+      "opening_unit_cost_minor": 2500,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F05_fuel_opening",
+      "owner_id": "F05",
+      "custodian_id": "F05",
+      "location_id": "facility_F05",
+      "resource_id": "fuel",
+      "quantity": 16,
+      "available": 16,
+      "reserved": 0,
+      "opening_unit_cost_minor": 500,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F06_steel_opening",
+      "owner_id": "F06",
+      "custodian_id": "F06",
+      "location_id": "facility_F06",
+      "resource_id": "steel",
+      "quantity": 16,
+      "available": 16,
+      "reserved": 0,
+      "opening_unit_cost_minor": 2000,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F06_copper_opening",
+      "owner_id": "F06",
+      "custodian_id": "F06",
+      "location_id": "facility_F06",
+      "resource_id": "copper",
+      "quantity": 8,
+      "available": 8,
+      "reserved": 0,
+      "opening_unit_cost_minor": 3000,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F06_insulation_opening",
+      "owner_id": "F06",
+      "custodian_id": "F06",
+      "location_id": "facility_F06",
+      "resource_id": "insulation",
+      "quantity": 8,
+      "available": 8,
+      "reserved": 0,
+      "opening_unit_cost_minor": 1000,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F06_controls_opening",
+      "owner_id": "F06",
+      "custodian_id": "F06",
+      "location_id": "facility_F06",
+      "resource_id": "controls",
+      "quantity": 4,
+      "available": 4,
+      "reserved": 0,
+      "opening_unit_cost_minor": 2500,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F06_fuel_opening",
+      "owner_id": "F06",
+      "custodian_id": "F06",
+      "location_id": "facility_F06",
+      "resource_id": "fuel",
+      "quantity": 16,
+      "available": 16,
+      "reserved": 0,
+      "opening_unit_cost_minor": 500,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F07_steel_opening",
+      "owner_id": "F07",
+      "custodian_id": "F07",
+      "location_id": "facility_F07",
+      "resource_id": "steel",
+      "quantity": 4,
+      "available": 4,
+      "reserved": 0,
+      "opening_unit_cost_minor": 2000,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F07_fuel_opening",
+      "owner_id": "F07",
+      "custodian_id": "F07",
+      "location_id": "facility_F07",
+      "resource_id": "fuel",
+      "quantity": 4,
+      "available": 4,
+      "reserved": 0,
+      "opening_unit_cost_minor": 500,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F08_copper_opening",
+      "owner_id": "F08",
+      "custodian_id": "F08",
+      "location_id": "facility_F08",
+      "resource_id": "copper",
+      "quantity": 4,
+      "available": 4,
+      "reserved": 0,
+      "opening_unit_cost_minor": 3000,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F08_controls_opening",
+      "owner_id": "F08",
+      "custodian_id": "F08",
+      "location_id": "facility_F08",
+      "resource_id": "controls",
+      "quantity": 4,
+      "available": 4,
+      "reserved": 0,
+      "opening_unit_cost_minor": 2500,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F08_fuel_opening",
+      "owner_id": "F08",
+      "custodian_id": "F08",
+      "location_id": "facility_F08",
+      "resource_id": "fuel",
+      "quantity": 4,
+      "available": 4,
+      "reserved": 0,
+      "opening_unit_cost_minor": 500,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F09_steel_opening",
+      "owner_id": "F09",
+      "custodian_id": "F09",
+      "location_id": "facility_F09",
+      "resource_id": "steel",
+      "quantity": 4,
+      "available": 4,
+      "reserved": 0,
+      "opening_unit_cost_minor": 2000,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F09_concrete_opening",
+      "owner_id": "F09",
+      "custodian_id": "F09",
+      "location_id": "facility_F09",
+      "resource_id": "concrete",
+      "quantity": 4,
+      "available": 4,
+      "reserved": 0,
+      "opening_unit_cost_minor": 1000,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F09_machine_parts_opening",
+      "owner_id": "F09",
+      "custodian_id": "F09",
+      "location_id": "facility_F09",
+      "resource_id": "machine_parts",
+      "quantity": 2,
+      "available": 2,
+      "reserved": 0,
+      "opening_unit_cost_minor": 3500,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F09_fuel_opening",
+      "owner_id": "F09",
+      "custodian_id": "F09",
+      "location_id": "facility_F09",
+      "resource_id": "fuel",
+      "quantity": 4,
+      "available": 4,
+      "reserved": 0,
+      "opening_unit_cost_minor": 500,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F10_steel_opening",
+      "owner_id": "F10",
+      "custodian_id": "F10",
+      "location_id": "facility_F10",
+      "resource_id": "steel",
+      "quantity": 4,
+      "available": 4,
+      "reserved": 0,
+      "opening_unit_cost_minor": 2000,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F10_concrete_opening",
+      "owner_id": "F10",
+      "custodian_id": "F10",
+      "location_id": "facility_F10",
+      "resource_id": "concrete",
+      "quantity": 4,
+      "available": 4,
+      "reserved": 0,
+      "opening_unit_cost_minor": 1000,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F10_machine_parts_opening",
+      "owner_id": "F10",
+      "custodian_id": "F10",
+      "location_id": "facility_F10",
+      "resource_id": "machine_parts",
+      "quantity": 2,
+      "available": 2,
+      "reserved": 0,
+      "opening_unit_cost_minor": 3500,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F10_fuel_opening",
+      "owner_id": "F10",
+      "custodian_id": "F10",
+      "location_id": "facility_F10",
+      "resource_id": "fuel",
+      "quantity": 4,
+      "available": 4,
+      "reserved": 0,
+      "opening_unit_cost_minor": 500,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F11_steel_opening",
+      "owner_id": "F11",
+      "custodian_id": "F11",
+      "location_id": "facility_F11",
+      "resource_id": "steel",
+      "quantity": 4,
+      "available": 4,
+      "reserved": 0,
+      "opening_unit_cost_minor": 2000,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F11_concrete_opening",
+      "owner_id": "F11",
+      "custodian_id": "F11",
+      "location_id": "facility_F11",
+      "resource_id": "concrete",
+      "quantity": 4,
+      "available": 4,
+      "reserved": 0,
+      "opening_unit_cost_minor": 1000,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F11_machine_parts_opening",
+      "owner_id": "F11",
+      "custodian_id": "F11",
+      "location_id": "facility_F11",
+      "resource_id": "machine_parts",
+      "quantity": 2,
+      "available": 2,
+      "reserved": 0,
+      "opening_unit_cost_minor": 3500,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F11_fuel_opening",
+      "owner_id": "F11",
+      "custodian_id": "F11",
+      "location_id": "facility_F11",
+      "resource_id": "fuel",
+      "quantity": 4,
+      "available": 4,
+      "reserved": 0,
+      "opening_unit_cost_minor": 500,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F12_steel_opening",
+      "owner_id": "F12",
+      "custodian_id": "F12",
+      "location_id": "facility_F12",
+      "resource_id": "steel",
+      "quantity": 4,
+      "available": 4,
+      "reserved": 0,
+      "opening_unit_cost_minor": 2000,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F12_concrete_opening",
+      "owner_id": "F12",
+      "custodian_id": "F12",
+      "location_id": "facility_F12",
+      "resource_id": "concrete",
+      "quantity": 4,
+      "available": 4,
+      "reserved": 0,
+      "opening_unit_cost_minor": 1000,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F12_machine_parts_opening",
+      "owner_id": "F12",
+      "custodian_id": "F12",
+      "location_id": "facility_F12",
+      "resource_id": "machine_parts",
+      "quantity": 2,
+      "available": 2,
+      "reserved": 0,
+      "opening_unit_cost_minor": 3500,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F12_fuel_opening",
+      "owner_id": "F12",
+      "custodian_id": "F12",
+      "location_id": "facility_F12",
+      "resource_id": "fuel",
+      "quantity": 4,
+      "available": 4,
+      "reserved": 0,
+      "opening_unit_cost_minor": 500,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F13_steel_opening",
+      "owner_id": "F13",
+      "custodian_id": "F13",
+      "location_id": "facility_F13",
+      "resource_id": "steel",
+      "quantity": 4,
+      "available": 4,
+      "reserved": 0,
+      "opening_unit_cost_minor": 2000,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F13_concrete_opening",
+      "owner_id": "F13",
+      "custodian_id": "F13",
+      "location_id": "facility_F13",
+      "resource_id": "concrete",
+      "quantity": 4,
+      "available": 4,
+      "reserved": 0,
+      "opening_unit_cost_minor": 1000,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F13_fuel_opening",
+      "owner_id": "F13",
+      "custodian_id": "F13",
+      "location_id": "facility_F13",
+      "resource_id": "fuel",
+      "quantity": 4,
+      "available": 4,
+      "reserved": 0,
+      "opening_unit_cost_minor": 500,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F14_steel_opening",
+      "owner_id": "F14",
+      "custodian_id": "F14",
+      "location_id": "facility_F14",
+      "resource_id": "steel",
+      "quantity": 4,
+      "available": 4,
+      "reserved": 0,
+      "opening_unit_cost_minor": 2000,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F14_concrete_opening",
+      "owner_id": "F14",
+      "custodian_id": "F14",
+      "location_id": "facility_F14",
+      "resource_id": "concrete",
+      "quantity": 4,
+      "available": 4,
+      "reserved": 0,
+      "opening_unit_cost_minor": 1000,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F14_fuel_opening",
+      "owner_id": "F14",
+      "custodian_id": "F14",
+      "location_id": "facility_F14",
+      "resource_id": "fuel",
+      "quantity": 4,
+      "available": 4,
+      "reserved": 0,
+      "opening_unit_cost_minor": 500,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F15_salvage_opening",
+      "owner_id": "F15",
+      "custodian_id": "F15",
+      "location_id": "facility_F15",
+      "resource_id": "salvage",
+      "quantity": 8,
+      "available": 8,
+      "reserved": 0,
+      "opening_unit_cost_minor": 500,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F15_fuel_opening",
+      "owner_id": "F15",
+      "custodian_id": "F15",
+      "location_id": "facility_F15",
+      "resource_id": "fuel",
+      "quantity": 4,
+      "available": 4,
+      "reserved": 0,
+      "opening_unit_cost_minor": 500,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F16_salvage_opening",
+      "owner_id": "F16",
+      "custodian_id": "F16",
+      "location_id": "facility_F16",
+      "resource_id": "salvage",
+      "quantity": 8,
+      "available": 8,
+      "reserved": 0,
+      "opening_unit_cost_minor": 500,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F16_fuel_opening",
+      "owner_id": "F16",
+      "custodian_id": "F16",
+      "location_id": "facility_F16",
+      "resource_id": "fuel",
+      "quantity": 4,
+      "available": 4,
+      "reserved": 0,
+      "opening_unit_cost_minor": 500,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F17_food_opening",
+      "owner_id": "F17",
+      "custodian_id": "F17",
+      "location_id": "facility_F17",
+      "resource_id": "food",
+      "quantity": 20,
+      "available": 20,
+      "reserved": 0,
+      "opening_unit_cost_minor": 200,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F18_food_opening",
+      "owner_id": "F18",
+      "custodian_id": "F18",
+      "location_id": "facility_F18",
+      "resource_id": "food",
+      "quantity": 20,
+      "available": 20,
+      "reserved": 0,
+      "opening_unit_cost_minor": 200,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F19_food_opening",
+      "owner_id": "F19",
+      "custodian_id": "F19",
+      "location_id": "facility_F19",
+      "resource_id": "food",
+      "quantity": 20,
+      "available": 20,
+      "reserved": 0,
+      "opening_unit_cost_minor": 200,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F20_food_opening",
+      "owner_id": "F20",
+      "custodian_id": "F20",
+      "location_id": "facility_F20",
+      "resource_id": "food",
+      "quantity": 20,
+      "available": 20,
+      "reserved": 0,
+      "opening_unit_cost_minor": 200,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F21_medicine_opening",
+      "owner_id": "F21",
+      "custodian_id": "F21",
+      "location_id": "facility_F21",
+      "resource_id": "medicine",
+      "quantity": 10,
+      "available": 10,
+      "reserved": 0,
+      "opening_unit_cost_minor": 2000,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F21_fuel_opening",
+      "owner_id": "F21",
+      "custodian_id": "F21",
+      "location_id": "facility_F21",
+      "resource_id": "fuel",
+      "quantity": 6,
+      "available": 6,
+      "reserved": 0,
+      "opening_unit_cost_minor": 500,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F21_water_chemicals_opening",
+      "owner_id": "F21",
+      "custodian_id": "F21",
+      "location_id": "facility_F21",
+      "resource_id": "water_chemicals",
+      "quantity": 4,
+      "available": 4,
+      "reserved": 0,
+      "opening_unit_cost_minor": 1000,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F22_medicine_opening",
+      "owner_id": "F22",
+      "custodian_id": "F22",
+      "location_id": "facility_F22",
+      "resource_id": "medicine",
+      "quantity": 10,
+      "available": 10,
+      "reserved": 0,
+      "opening_unit_cost_minor": 2000,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F22_fuel_opening",
+      "owner_id": "F22",
+      "custodian_id": "F22",
+      "location_id": "facility_F22",
+      "resource_id": "fuel",
+      "quantity": 6,
+      "available": 6,
+      "reserved": 0,
+      "opening_unit_cost_minor": 500,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F22_water_chemicals_opening",
+      "owner_id": "F22",
+      "custodian_id": "F22",
+      "location_id": "facility_F22",
+      "resource_id": "water_chemicals",
+      "quantity": 4,
+      "available": 4,
+      "reserved": 0,
+      "opening_unit_cost_minor": 1000,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F23_medicine_opening",
+      "owner_id": "F23",
+      "custodian_id": "F23",
+      "location_id": "facility_F23",
+      "resource_id": "medicine",
+      "quantity": 10,
+      "available": 10,
+      "reserved": 0,
+      "opening_unit_cost_minor": 2000,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F23_fuel_opening",
+      "owner_id": "F23",
+      "custodian_id": "F23",
+      "location_id": "facility_F23",
+      "resource_id": "fuel",
+      "quantity": 6,
+      "available": 6,
+      "reserved": 0,
+      "opening_unit_cost_minor": 500,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F23_water_chemicals_opening",
+      "owner_id": "F23",
+      "custodian_id": "F23",
+      "location_id": "facility_F23",
+      "resource_id": "water_chemicals",
+      "quantity": 4,
+      "available": 4,
+      "reserved": 0,
+      "opening_unit_cost_minor": 1000,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F24_medicine_opening",
+      "owner_id": "F24",
+      "custodian_id": "F24",
+      "location_id": "facility_F24",
+      "resource_id": "medicine",
+      "quantity": 10,
+      "available": 10,
+      "reserved": 0,
+      "opening_unit_cost_minor": 2000,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F24_fuel_opening",
+      "owner_id": "F24",
+      "custodian_id": "F24",
+      "location_id": "facility_F24",
+      "resource_id": "fuel",
+      "quantity": 6,
+      "available": 6,
+      "reserved": 0,
+      "opening_unit_cost_minor": 500,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F24_water_chemicals_opening",
+      "owner_id": "F24",
+      "custodian_id": "F24",
+      "location_id": "facility_F24",
+      "resource_id": "water_chemicals",
+      "quantity": 4,
+      "available": 4,
+      "reserved": 0,
+      "opening_unit_cost_minor": 1000,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F25_medicine_opening",
+      "owner_id": "F25",
+      "custodian_id": "F25",
+      "location_id": "facility_F25",
+      "resource_id": "medicine",
+      "quantity": 20,
+      "available": 20,
+      "reserved": 0,
+      "opening_unit_cost_minor": 2000,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F25_fuel_opening",
+      "owner_id": "F25",
+      "custodian_id": "F25",
+      "location_id": "facility_F25",
+      "resource_id": "fuel",
+      "quantity": 6,
+      "available": 6,
+      "reserved": 0,
+      "opening_unit_cost_minor": 500,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F26_medicine_opening",
+      "owner_id": "F26",
+      "custodian_id": "F26",
+      "location_id": "facility_F26",
+      "resource_id": "medicine",
+      "quantity": 20,
+      "available": 20,
+      "reserved": 0,
+      "opening_unit_cost_minor": 2000,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F26_fuel_opening",
+      "owner_id": "F26",
+      "custodian_id": "F26",
+      "location_id": "facility_F26",
+      "resource_id": "fuel",
+      "quantity": 6,
+      "available": 6,
+      "reserved": 0,
+      "opening_unit_cost_minor": 500,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F27_steel_opening",
+      "owner_id": "treasury",
+      "custodian_id": "F27",
+      "location_id": "facility_F27",
+      "resource_id": "steel",
+      "quantity": 20,
+      "available": 20,
+      "reserved": 0,
+      "opening_unit_cost_minor": 2000,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F27_copper_opening",
+      "owner_id": "treasury",
+      "custodian_id": "F27",
+      "location_id": "facility_F27",
+      "resource_id": "copper",
+      "quantity": 10,
+      "available": 10,
+      "reserved": 0,
+      "opening_unit_cost_minor": 3000,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F27_insulation_opening",
+      "owner_id": "treasury",
+      "custodian_id": "F27",
+      "location_id": "facility_F27",
+      "resource_id": "insulation",
+      "quantity": 10,
+      "available": 10,
+      "reserved": 0,
+      "opening_unit_cost_minor": 1000,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F27_controls_opening",
+      "owner_id": "treasury",
+      "custodian_id": "F27",
+      "location_id": "facility_F27",
+      "resource_id": "controls",
+      "quantity": 6,
+      "available": 6,
+      "reserved": 0,
+      "opening_unit_cost_minor": 2500,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F27_electrical_parts_opening",
+      "owner_id": "treasury",
+      "custodian_id": "F27",
+      "location_id": "facility_F27",
+      "resource_id": "electrical_parts",
+      "quantity": 20,
+      "available": 20,
+      "reserved": 0,
+      "opening_unit_cost_minor": 8000,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F27_transformer_opening",
+      "owner_id": "treasury",
+      "custodian_id": "F27",
+      "location_id": "facility_F27",
+      "resource_id": "transformer",
+      "quantity": 0,
+      "available": 0,
+      "reserved": 0,
+      "opening_unit_cost_minor": 30000,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F27_fuel_opening",
+      "owner_id": "treasury",
+      "custodian_id": "F27",
+      "location_id": "facility_F27",
+      "resource_id": "fuel",
+      "quantity": 60,
+      "available": 60,
+      "reserved": 0,
+      "opening_unit_cost_minor": 500,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F27_food_opening",
+      "owner_id": "treasury",
+      "custodian_id": "F27",
+      "location_id": "facility_F27",
+      "resource_id": "food",
+      "quantity": 120,
+      "available": 120,
+      "reserved": 0,
+      "opening_unit_cost_minor": 200,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F27_medicine_opening",
+      "owner_id": "treasury",
+      "custodian_id": "F27",
+      "location_id": "facility_F27",
+      "resource_id": "medicine",
+      "quantity": 30,
+      "available": 30,
+      "reserved": 0,
+      "opening_unit_cost_minor": 2000,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F27_ammunition_opening",
+      "owner_id": "treasury",
+      "custodian_id": "F27",
+      "location_id": "facility_F27",
+      "resource_id": "ammunition",
+      "quantity": 12,
+      "available": 12,
+      "reserved": 0,
+      "opening_unit_cost_minor": 2500,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F27_concrete_opening",
+      "owner_id": "treasury",
+      "custodian_id": "F27",
+      "location_id": "facility_F27",
+      "resource_id": "concrete",
+      "quantity": 12,
+      "available": 12,
+      "reserved": 0,
+      "opening_unit_cost_minor": 1000,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F27_machine_parts_opening",
+      "owner_id": "treasury",
+      "custodian_id": "F27",
+      "location_id": "facility_F27",
+      "resource_id": "machine_parts",
+      "quantity": 12,
+      "available": 12,
+      "reserved": 0,
+      "opening_unit_cost_minor": 3500,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F27_water_chemicals_opening",
+      "owner_id": "treasury",
+      "custodian_id": "F27",
+      "location_id": "facility_F27",
+      "resource_id": "water_chemicals",
+      "quantity": 12,
+      "available": 12,
+      "reserved": 0,
+      "opening_unit_cost_minor": 1000,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F27_telecom_spares_opening",
+      "owner_id": "treasury",
+      "custodian_id": "F27",
+      "location_id": "facility_F27",
+      "resource_id": "telecom_spares",
+      "quantity": 6,
+      "available": 6,
+      "reserved": 0,
+      "opening_unit_cost_minor": 9000,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F27_shelter_kits_opening",
+      "owner_id": "treasury",
+      "custodian_id": "F27",
+      "location_id": "facility_F27",
+      "resource_id": "shelter_kits",
+      "quantity": 20,
+      "available": 20,
+      "reserved": 0,
+      "opening_unit_cost_minor": 3500,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F27_salvage_opening",
+      "owner_id": "treasury",
+      "custodian_id": "F27",
+      "location_id": "facility_F27",
+      "resource_id": "salvage",
+      "quantity": 0,
+      "available": 0,
+      "reserved": 0,
+      "opening_unit_cost_minor": 500,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F28_food_opening",
+      "owner_id": "treasury",
+      "custodian_id": "F28",
+      "location_id": "facility_F28",
+      "resource_id": "food",
+      "quantity": 60,
+      "available": 60,
+      "reserved": 0,
+      "opening_unit_cost_minor": 200,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F28_medicine_opening",
+      "owner_id": "treasury",
+      "custodian_id": "F28",
+      "location_id": "facility_F28",
+      "resource_id": "medicine",
+      "quantity": 20,
+      "available": 20,
+      "reserved": 0,
+      "opening_unit_cost_minor": 2000,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F28_fuel_opening",
+      "owner_id": "treasury",
+      "custodian_id": "F28",
+      "location_id": "facility_F28",
+      "resource_id": "fuel",
+      "quantity": 20,
+      "available": 20,
+      "reserved": 0,
+      "opening_unit_cost_minor": 500,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F29_steel_opening",
+      "owner_id": "F29",
+      "custodian_id": "F29",
+      "location_id": "facility_F29",
+      "resource_id": "steel",
+      "quantity": 40,
+      "available": 40,
+      "reserved": 0,
+      "opening_unit_cost_minor": 2000,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F29_copper_opening",
+      "owner_id": "F29",
+      "custodian_id": "F29",
+      "location_id": "facility_F29",
+      "resource_id": "copper",
+      "quantity": 20,
+      "available": 20,
+      "reserved": 0,
+      "opening_unit_cost_minor": 3000,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F29_controls_opening",
+      "owner_id": "F29",
+      "custodian_id": "F29",
+      "location_id": "facility_F29",
+      "resource_id": "controls",
+      "quantity": 10,
+      "available": 10,
+      "reserved": 0,
+      "opening_unit_cost_minor": 2500,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F29_concrete_opening",
+      "owner_id": "F29",
+      "custodian_id": "F29",
+      "location_id": "facility_F29",
+      "resource_id": "concrete",
+      "quantity": 40,
+      "available": 40,
+      "reserved": 0,
+      "opening_unit_cost_minor": 1000,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F29_ammunition_opening",
+      "owner_id": "F29",
+      "custodian_id": "F29",
+      "location_id": "facility_F29",
+      "resource_id": "ammunition",
+      "quantity": 20,
+      "available": 20,
+      "reserved": 0,
+      "opening_unit_cost_minor": 2500,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F30_electrical_parts_opening",
+      "owner_id": "F30",
+      "custodian_id": "F30",
+      "location_id": "facility_F30",
+      "resource_id": "electrical_parts",
+      "quantity": 12,
+      "available": 12,
+      "reserved": 0,
+      "opening_unit_cost_minor": 8000,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F30_steel_opening",
+      "owner_id": "F30",
+      "custodian_id": "F30",
+      "location_id": "facility_F30",
+      "resource_id": "steel",
+      "quantity": 20,
+      "available": 20,
+      "reserved": 0,
+      "opening_unit_cost_minor": 2000,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F30_copper_opening",
+      "owner_id": "F30",
+      "custodian_id": "F30",
+      "location_id": "facility_F30",
+      "resource_id": "copper",
+      "quantity": 10,
+      "available": 10,
+      "reserved": 0,
+      "opening_unit_cost_minor": 3000,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F30_insulation_opening",
+      "owner_id": "F30",
+      "custodian_id": "F30",
+      "location_id": "facility_F30",
+      "resource_id": "insulation",
+      "quantity": 10,
+      "available": 10,
+      "reserved": 0,
+      "opening_unit_cost_minor": 1000,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F30_controls_opening",
+      "owner_id": "F30",
+      "custodian_id": "F30",
+      "location_id": "facility_F30",
+      "resource_id": "controls",
+      "quantity": 8,
+      "available": 8,
+      "reserved": 0,
+      "opening_unit_cost_minor": 2500,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F33_fuel_opening",
+      "owner_id": "F33",
+      "custodian_id": "F33",
+      "location_id": "facility_F33",
+      "resource_id": "fuel",
+      "quantity": 12,
+      "available": 12,
+      "reserved": 0,
+      "opening_unit_cost_minor": 500,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F34_fuel_opening",
+      "owner_id": "F34",
+      "custodian_id": "F34",
+      "location_id": "facility_F34",
+      "resource_id": "fuel",
+      "quantity": 12,
+      "available": 12,
+      "reserved": 0,
+      "opening_unit_cost_minor": 500,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F35_fuel_opening",
+      "owner_id": "F35",
+      "custodian_id": "F35",
+      "location_id": "facility_F35",
+      "resource_id": "fuel",
+      "quantity": 12,
+      "available": 12,
+      "reserved": 0,
+      "opening_unit_cost_minor": 500,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F36_fuel_opening",
+      "owner_id": "F36",
+      "custodian_id": "F36",
+      "location_id": "facility_F36",
+      "resource_id": "fuel",
+      "quantity": 12,
+      "available": 12,
+      "reserved": 0,
+      "opening_unit_cost_minor": 500,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F37_electrical_parts_opening",
+      "owner_id": "F37",
+      "custodian_id": "F37",
+      "location_id": "facility_F37",
+      "resource_id": "electrical_parts",
+      "quantity": 4,
+      "available": 4,
+      "reserved": 0,
+      "opening_unit_cost_minor": 8000,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F37_insulation_opening",
+      "owner_id": "F37",
+      "custodian_id": "F37",
+      "location_id": "facility_F37",
+      "resource_id": "insulation",
+      "quantity": 2,
+      "available": 2,
+      "reserved": 0,
+      "opening_unit_cost_minor": 1000,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F38_electrical_parts_opening",
+      "owner_id": "F38",
+      "custodian_id": "F38",
+      "location_id": "facility_F38",
+      "resource_id": "electrical_parts",
+      "quantity": 4,
+      "available": 4,
+      "reserved": 0,
+      "opening_unit_cost_minor": 8000,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F38_insulation_opening",
+      "owner_id": "F38",
+      "custodian_id": "F38",
+      "location_id": "facility_F38",
+      "resource_id": "insulation",
+      "quantity": 2,
+      "available": 2,
+      "reserved": 0,
+      "opening_unit_cost_minor": 1000,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F39_water_chemicals_opening",
+      "owner_id": "F39",
+      "custodian_id": "F39",
+      "location_id": "facility_F39",
+      "resource_id": "water_chemicals",
+      "quantity": 12,
+      "available": 12,
+      "reserved": 0,
+      "opening_unit_cost_minor": 1000,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F39_machine_parts_opening",
+      "owner_id": "F39",
+      "custodian_id": "F39",
+      "location_id": "facility_F39",
+      "resource_id": "machine_parts",
+      "quantity": 2,
+      "available": 2,
+      "reserved": 0,
+      "opening_unit_cost_minor": 3500,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F40_water_chemicals_opening",
+      "owner_id": "F40",
+      "custodian_id": "F40",
+      "location_id": "facility_F40",
+      "resource_id": "water_chemicals",
+      "quantity": 12,
+      "available": 12,
+      "reserved": 0,
+      "opening_unit_cost_minor": 1000,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F40_machine_parts_opening",
+      "owner_id": "F40",
+      "custodian_id": "F40",
+      "location_id": "facility_F40",
+      "resource_id": "machine_parts",
+      "quantity": 2,
+      "available": 2,
+      "reserved": 0,
+      "opening_unit_cost_minor": 3500,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F41_telecom_spares_opening",
+      "owner_id": "F41",
+      "custodian_id": "F41",
+      "location_id": "facility_F41",
+      "resource_id": "telecom_spares",
+      "quantity": 4,
+      "available": 4,
+      "reserved": 0,
+      "opening_unit_cost_minor": 9000,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F42_telecom_spares_opening",
+      "owner_id": "F42",
+      "custodian_id": "F42",
+      "location_id": "facility_F42",
+      "resource_id": "telecom_spares",
+      "quantity": 4,
+      "available": 4,
+      "reserved": 0,
+      "opening_unit_cost_minor": 9000,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F43_fuel_opening",
+      "owner_id": "F43",
+      "custodian_id": "F43",
+      "location_id": "facility_F43",
+      "resource_id": "fuel",
+      "quantity": 60,
+      "available": 60,
+      "reserved": 0,
+      "opening_unit_cost_minor": 500,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F44_fuel_opening",
+      "owner_id": "F44",
+      "custodian_id": "F44",
+      "location_id": "facility_F44",
+      "resource_id": "fuel",
+      "quantity": 60,
+      "available": 60,
+      "reserved": 0,
+      "opening_unit_cost_minor": 500,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F45_electrical_parts_opening",
+      "owner_id": "F45",
+      "custodian_id": "F45",
+      "location_id": "facility_F45",
+      "resource_id": "electrical_parts",
+      "quantity": 4,
+      "available": 4,
+      "reserved": 0,
+      "opening_unit_cost_minor": 8000,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F45_machine_parts_opening",
+      "owner_id": "F45",
+      "custodian_id": "F45",
+      "location_id": "facility_F45",
+      "resource_id": "machine_parts",
+      "quantity": 4,
+      "available": 4,
+      "reserved": 0,
+      "opening_unit_cost_minor": 3500,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F46_electrical_parts_opening",
+      "owner_id": "F46",
+      "custodian_id": "F46",
+      "location_id": "facility_F46",
+      "resource_id": "electrical_parts",
+      "quantity": 4,
+      "available": 4,
+      "reserved": 0,
+      "opening_unit_cost_minor": 8000,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F46_machine_parts_opening",
+      "owner_id": "F46",
+      "custodian_id": "F46",
+      "location_id": "facility_F46",
+      "resource_id": "machine_parts",
+      "quantity": 4,
+      "available": 4,
+      "reserved": 0,
+      "opening_unit_cost_minor": 3500,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F47_electrical_parts_opening",
+      "owner_id": "F47",
+      "custodian_id": "F47",
+      "location_id": "facility_F47",
+      "resource_id": "electrical_parts",
+      "quantity": 4,
+      "available": 4,
+      "reserved": 0,
+      "opening_unit_cost_minor": 8000,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F47_machine_parts_opening",
+      "owner_id": "F47",
+      "custodian_id": "F47",
+      "location_id": "facility_F47",
+      "resource_id": "machine_parts",
+      "quantity": 4,
+      "available": 4,
+      "reserved": 0,
+      "opening_unit_cost_minor": 3500,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F48_ammunition_opening",
+      "owner_id": "F48",
+      "custodian_id": "F48",
+      "location_id": "facility_F48",
+      "resource_id": "ammunition",
+      "quantity": 8,
+      "available": 8,
+      "reserved": 0,
+      "opening_unit_cost_minor": 2500,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F48_fuel_opening",
+      "owner_id": "F48",
+      "custodian_id": "F48",
+      "location_id": "facility_F48",
+      "resource_id": "fuel",
+      "quantity": 12,
+      "available": 12,
+      "reserved": 0,
+      "opening_unit_cost_minor": 500,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F49_shelter_kits_opening",
+      "owner_id": "F49",
+      "custodian_id": "F49",
+      "location_id": "facility_F49",
+      "resource_id": "shelter_kits",
+      "quantity": 10,
+      "available": 10,
+      "reserved": 0,
+      "opening_unit_cost_minor": 3500,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F49_food_opening",
+      "owner_id": "F49",
+      "custodian_id": "F49",
+      "location_id": "facility_F49",
+      "resource_id": "food",
+      "quantity": 20,
+      "available": 20,
+      "reserved": 0,
+      "opening_unit_cost_minor": 200,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F49_medicine_opening",
+      "owner_id": "F49",
+      "custodian_id": "F49",
+      "location_id": "facility_F49",
+      "resource_id": "medicine",
+      "quantity": 4,
+      "available": 4,
+      "reserved": 0,
+      "opening_unit_cost_minor": 2000,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F50_concrete_opening",
+      "owner_id": "F50",
+      "custodian_id": "F50",
+      "location_id": "facility_F50",
+      "resource_id": "concrete",
+      "quantity": 8,
+      "available": 8,
+      "reserved": 0,
+      "opening_unit_cost_minor": 1000,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F50_steel_opening",
+      "owner_id": "F50",
+      "custodian_id": "F50",
+      "location_id": "facility_F50",
+      "resource_id": "steel",
+      "quantity": 8,
+      "available": 8,
+      "reserved": 0,
+      "opening_unit_cost_minor": 2000,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    },
+    {
+      "id": "F50_shelter_kits_opening",
+      "owner_id": "F50",
+      "custodian_id": "F50",
+      "location_id": "facility_F50",
+      "resource_id": "shelter_kits",
+      "quantity": 8,
+      "available": 8,
+      "reserved": 0,
+      "opening_unit_cost_minor": 3500,
+      "genesis": true,
+      "age_ticks": 0,
+      "warm_age_ticks": 0
+    }
+  ],
+  "equipment": [
+    {
+      "id": "F21_generator",
+      "owner_id": "F21",
+      "kind": "clinic_generator",
+      "capacity_bp": 10000,
+      "fuel_per_tick": 2,
+      "location_id": "facility_F21",
+      "condition_bp": 10000,
+      "active_job_id": null,
+      "book_value_minor": 10000
+    },
+    {
+      "id": "F22_generator",
+      "owner_id": "F22",
+      "kind": "clinic_generator",
+      "capacity_bp": 10000,
+      "fuel_per_tick": 2,
+      "location_id": "facility_F22",
+      "condition_bp": 10000,
+      "active_job_id": null,
+      "book_value_minor": 10000
+    },
+    {
+      "id": "F23_generator",
+      "owner_id": "F23",
+      "kind": "clinic_generator",
+      "capacity_bp": 10000,
+      "fuel_per_tick": 2,
+      "location_id": "facility_F23",
+      "condition_bp": 10000,
+      "active_job_id": null,
+      "book_value_minor": 10000
+    },
+    {
+      "id": "F24_generator",
+      "owner_id": "F24",
+      "kind": "clinic_generator",
+      "capacity_bp": 10000,
+      "fuel_per_tick": 2,
+      "location_id": "facility_F24",
+      "condition_bp": 10000,
+      "active_job_id": null,
+      "book_value_minor": 10000
+    },
+    {
+      "id": "F33_truck_1",
+      "owner_id": "F33",
+      "kind": "heavy_truck",
+      "capacity_kg": 1000,
+      "heavy_compatible": true,
+      "location_id": "facility_F33",
+      "condition_bp": 10000,
+      "active_job_id": null,
+      "book_value_minor": 40000,
+      "storage_classes": [
+        "dry",
+        "construction",
+        "heavy",
+        "salvage",
+        "fuel",
+        "controlled",
+        "chemical",
+        "electronics"
+      ],
+      "home_node": "north",
+      "current_node": "north"
+    },
+    {
+      "id": "F34_truck_1",
+      "owner_id": "F34",
+      "kind": "heavy_truck",
+      "capacity_kg": 1000,
+      "heavy_compatible": true,
+      "location_id": "facility_F34",
+      "condition_bp": 10000,
+      "active_job_id": null,
+      "book_value_minor": 40000,
+      "storage_classes": [
+        "dry",
+        "construction",
+        "heavy",
+        "salvage",
+        "fuel",
+        "controlled",
+        "chemical",
+        "electronics"
+      ],
+      "home_node": "south",
+      "current_node": "south"
+    },
+    {
+      "id": "F35_truck_1",
+      "owner_id": "F35",
+      "kind": "light_truck",
+      "capacity_kg": 400,
+      "heavy_compatible": false,
+      "location_id": "facility_F35",
+      "condition_bp": 10000,
+      "active_job_id": null,
+      "book_value_minor": 20000,
+      "storage_classes": [
+        "cold",
+        "dry",
+        "electronics"
+      ],
+      "home_node": "north",
+      "current_node": "north",
+      "refrigerated": true
+    },
+    {
+      "id": "F35_truck_2",
+      "owner_id": "F35",
+      "kind": "light_truck",
+      "capacity_kg": 400,
+      "heavy_compatible": false,
+      "location_id": "facility_F35",
+      "condition_bp": 10000,
+      "active_job_id": null,
+      "book_value_minor": 20000,
+      "storage_classes": [
+        "cold",
+        "dry",
+        "electronics"
+      ],
+      "home_node": "north",
+      "current_node": "north",
+      "refrigerated": true
+    },
+    {
+      "id": "F36_truck_1",
+      "owner_id": "F36",
+      "kind": "light_truck",
+      "capacity_kg": 400,
+      "heavy_compatible": false,
+      "location_id": "facility_F36",
+      "condition_bp": 10000,
+      "active_job_id": null,
+      "book_value_minor": 20000,
+      "storage_classes": [
+        "dry",
+        "construction",
+        "controlled",
+        "fuel",
+        "chemical",
+        "electronics",
+        "salvage"
+      ],
+      "home_node": "south",
+      "current_node": "south",
+      "refrigerated": false
+    },
+    {
+      "id": "F36_truck_2",
+      "owner_id": "F36",
+      "kind": "light_truck",
+      "capacity_kg": 400,
+      "heavy_compatible": false,
+      "location_id": "facility_F36",
+      "condition_bp": 10000,
+      "active_job_id": null,
+      "book_value_minor": 20000,
+      "storage_classes": [
+        "dry",
+        "construction",
+        "controlled",
+        "fuel",
+        "chemical",
+        "electronics",
+        "salvage"
+      ],
+      "home_node": "south",
+      "current_node": "south",
+      "refrigerated": false
+    },
+    {
+      "id": "F25_cold_generator",
+      "owner_id": "F25",
+      "kind": "cold_store_generator",
+      "capacity_bp": 10000,
+      "fuel_per_tick": 2,
+      "location_id": "facility_F25",
+      "condition_bp": 10000,
+      "active_job_id": null,
+      "book_value_minor": 10000
+    },
+    {
+      "id": "F26_cold_generator",
+      "owner_id": "F26",
+      "kind": "cold_store_generator",
+      "capacity_bp": 10000,
+      "fuel_per_tick": 2,
+      "location_id": "facility_F26",
+      "condition_bp": 10000,
+      "active_job_id": null,
+      "book_value_minor": 10000
+    },
+    {
+      "id": "transformer_north_original",
+      "owner_id": "F37",
+      "kind": "installed_transformer",
+      "resource_id": "transformer",
+      "material_mass_kg": 700,
+      "location_id": "facility_F37",
+      "condition_bp": 10000,
+      "active_job_id": null,
+      "book_value_minor": 30000
+    },
+    {
+      "id": "transformer_south_original",
+      "owner_id": "F38",
+      "kind": "installed_transformer",
+      "resource_id": "transformer",
+      "material_mass_kg": 700,
+      "location_id": "facility_F38",
+      "condition_bp": 10000,
+      "active_job_id": null,
+      "book_value_minor": 30000
+    },
+    {
+      "id": "north_defense_battery",
+      "owner_id": "F48",
+      "kind": "defense_battery",
+      "location_id": "facility_F48",
+      "condition_bp": 10000,
+      "active_job_id": null,
+      "book_value_minor": 50000
+    },
+    {
+      "id": "north_defense_sensor",
+      "owner_id": "F48",
+      "kind": "defense_sensor",
+      "location_id": "facility_F48",
+      "condition_bp": 10000,
+      "active_job_id": null,
+      "book_value_minor": 10000
+    }
+  ],
+  "districts": [
+    {
+      "id": "north",
+      "reference_population": 6000,
+      "household_size": 4,
+      "household_cash_minor": 1000000,
+      "food_demand_units_per_tick": 2,
+      "legitimacy": {
+        "procedure": 60,
+        "performance": 60,
+        "distribution": 60,
+        "security": 60
+      },
+      "skills": {
+        "general": 58,
+        "drivers": 6,
+        "electricians": 6,
+        "technicians": 14,
+        "clinicians": 8,
+        "administrators": 6
+      },
+      "household_owner_id": "households_north",
+      "household_opening_equity_minor": 1000000
+    },
+    {
+      "id": "south",
+      "reference_population": 4000,
+      "household_size": 4,
+      "household_cash_minor": 2000000,
+      "food_demand_units_per_tick": 1,
+      "legitimacy": {
+        "procedure": 60,
+        "performance": 60,
+        "distribution": 60,
+        "security": 60
+      },
+      "skills": {
+        "general": 38,
+        "drivers": 6,
+        "electricians": 6,
+        "technicians": 10,
+        "clinicians": 8,
+        "administrators": 6
+      },
+      "household_owner_id": "households_south",
+      "household_opening_equity_minor": 2000000
+    }
+  ],
+  "skills": {
+    "general": 96,
+    "drivers": 12,
+    "electricians": 12,
+    "technicians": 24,
+    "clinicians": 16,
+    "administrators": 12
+  },
+  "wages_minor_per_worker_tick": {
+    "general": 100,
+    "drivers": 100,
+    "electricians": 200,
+    "technicians": 100,
+    "clinicians": 200,
+    "administrators": 100
+  },
+  "labor_profiles": {
+    "balanced": {
+      "utility_electricians": 4,
+      "workshop_electricians": 4,
+      "defense_electricians": 4
+    },
+    "defense_priority": {
+      "utility_electricians": 4,
+      "workshop_electricians": 0,
+      "defense_electricians": 8
+    }
+  },
+  "funds_minor": {
+    "operating": 200000,
+    "capital": 200000,
+    "emergency": 100000,
+    "restricted_medical_aid": 0
+  },
+  "external_supplier": {
+    "id": "external_supplier",
+    "cash_minor": 100000000,
+    "inventory": {
+      "steel": 500,
+      "copper": 500,
+      "insulation": 500,
+      "controls": 500,
+      "electrical_parts": 500,
+      "transformer": 4,
+      "fuel": 500,
+      "food": 500,
+      "medicine": 500,
+      "ammunition": 500,
+      "concrete": 500,
+      "machine_parts": 500,
+      "water_chemicals": 500,
+      "telecom_spares": 500,
+      "shelter_kits": 500,
+      "salvage": 500
+    },
+    "opening_inventory_value_minor": 20220000,
+    "opening_equity_minor": 120220000
+  },
+  "external_aid": {
+    "id": "external_aid",
+    "cash_minor": 10000,
+    "inventory": {
+      "transformer": 1,
+      "medicine": 10,
+      "fuel": 12
+    },
+    "opening_inventory_value_minor": 56000,
+    "opening_equity_minor": 66000
+  },
+  "departments": [
+    {
+      "id": "treasury",
+      "roles": [
+        "budgets",
+        "loans",
+        "aid_accounting"
+      ],
+      "administrators": 2,
+      "base_approvals_per_tick": 1,
+      "wage_fund": "operating",
+      "enabled": true
+    },
+    {
+      "id": "trade_industry",
+      "roles": [
+        "imports",
+        "production_contracts",
+        "reserves"
+      ],
+      "administrators": 2,
+      "base_approvals_per_tick": 1,
+      "wage_fund": "operating",
+      "enabled": true
+    },
+    {
+      "id": "utilities_public_works",
+      "roles": [
+        "lifeline_repair",
+        "bridge",
+        "construction"
+      ],
+      "administrators": 2,
+      "base_approvals_per_tick": 1,
+      "wage_fund": "operating",
+      "enabled": true
+    },
+    {
+      "id": "health_housing",
+      "roles": [
+        "care",
+        "shelter",
+        "displacement",
+        "return"
+      ],
+      "administrators": 2,
+      "base_approvals_per_tick": 1,
+      "wage_fund": "operating",
+      "enabled": true
+    },
+    {
+      "id": "civil_defense",
+      "roles": [
+        "warning",
+        "readiness",
+        "evacuation",
+        "mobilization"
+      ],
+      "administrators": 2,
+      "base_approvals_per_tick": 1,
+      "wage_fund": "operating",
+      "enabled": true
+    },
+    {
+      "id": "civil_administration",
+      "roles": [
+        "permits",
+        "wage_settlement",
+        "emergency_authority"
+      ],
+      "administrators": 2,
+      "base_approvals_per_tick": 1,
+      "wage_fund": "operating",
+      "enabled": true
+    }
+  ],
+  "sites": [
+    {
+      "id": "substation_north",
+      "firm_id": "F37",
+      "district_id": "north",
+      "kind": "power",
+      "condition_bp": 10000,
+      "feed_capacity_bp": 10000,
+      "installed_transformer_id": "transformer_north_original",
+      "feed_capacity_units": 100
+    },
+    {
+      "id": "substation_south",
+      "firm_id": "F38",
+      "district_id": "south",
+      "kind": "power",
+      "condition_bp": 10000,
+      "feed_capacity_bp": 10000,
+      "installed_transformer_id": "transformer_south_original",
+      "feed_capacity_units": 100
+    },
+    {
+      "id": "water_north",
+      "firm_id": "F39",
+      "district_id": "north",
+      "kind": "water",
+      "condition_bp": 10000,
+      "pump_min_power_bp": 5000,
+      "demand_units_per_tick": 40,
+      "reservoir_units": 80,
+      "reservoir_capacity_units": 80,
+      "pump_capacity_units_per_tick": 60,
+      "treatment_units_per_chemical": 160,
+      "treatment_credit_units": 0
+    },
+    {
+      "id": "water_south",
+      "firm_id": "F40",
+      "district_id": "south",
+      "kind": "water",
+      "condition_bp": 10000,
+      "pump_min_power_bp": 5000,
+      "demand_units_per_tick": 40,
+      "reservoir_units": 80,
+      "reservoir_capacity_units": 80,
+      "pump_capacity_units_per_tick": 60,
+      "treatment_units_per_chemical": 160,
+      "treatment_credit_units": 0
+    },
+    {
+      "id": "telecom_north",
+      "firm_id": "F41",
+      "district_id": "north",
+      "kind": "telecom",
+      "condition_bp": 10000,
+      "min_power_bp": 5000,
+      "battery_ticks": 1,
+      "battery_capacity_ticks": 1,
+      "report_delay_without_service_ticks": 1
+    },
+    {
+      "id": "telecom_south",
+      "firm_id": "F42",
+      "district_id": "south",
+      "kind": "telecom",
+      "condition_bp": 10000,
+      "min_power_bp": 5000,
+      "battery_ticks": 1,
+      "battery_capacity_ticks": 1,
+      "report_delay_without_service_ticks": 1
+    },
+    {
+      "id": "heavy_corridor",
+      "firm_id": null,
+      "kind": "corridor",
+      "route_id": "external_heavy",
+      "condition_bp": 10000,
+      "open": true
+    },
+    {
+      "id": "clinic_F21",
+      "firm_id": "F21",
+      "district_id": "north",
+      "kind": "health",
+      "condition_bp": 10000,
+      "base_care_demand_per_tick": 1,
+      "max_care_per_tick": 4,
+      "clinicians_per_care": 1,
+      "medicine_per_care": 1,
+      "generator_fuel_per_tick": 2
+    },
+    {
+      "id": "clinic_F22",
+      "firm_id": "F22",
+      "district_id": "south",
+      "kind": "health",
+      "condition_bp": 10000,
+      "base_care_demand_per_tick": 1,
+      "max_care_per_tick": 4,
+      "clinicians_per_care": 1,
+      "medicine_per_care": 1,
+      "generator_fuel_per_tick": 2
+    },
+    {
+      "id": "clinic_F23",
+      "firm_id": "F23",
+      "district_id": "north",
+      "kind": "health",
+      "condition_bp": 10000,
+      "base_care_demand_per_tick": 1,
+      "max_care_per_tick": 4,
+      "clinicians_per_care": 1,
+      "medicine_per_care": 1,
+      "generator_fuel_per_tick": 2
+    },
+    {
+      "id": "clinic_F24",
+      "firm_id": "F24",
+      "district_id": "south",
+      "kind": "health",
+      "condition_bp": 10000,
+      "base_care_demand_per_tick": 1,
+      "max_care_per_tick": 4,
+      "clinicians_per_care": 1,
+      "medicine_per_care": 1,
+      "generator_fuel_per_tick": 2
+    },
+    {
+      "id": "north_defense",
+      "firm_id": "F48",
+      "district_id": "north",
+      "kind": "defense",
+      "condition_bp": 10000,
+      "full_electricians": 8,
+      "ammunition_per_attempt": 1,
+      "fuel_per_attempt": 1,
+      "sensor_required_power_bp": 5000,
+      "command_requires_telecom": true,
+      "equipment_ids": [
+        "north_defense_battery",
+        "north_defense_sensor"
+      ],
+      "stock_location_id": "facility_F48"
+    },
+    {
+      "id": "shelter_pad_north",
+      "firm_id": "F49",
+      "district_id": "north",
+      "kind": "deployable_shelter",
+      "condition_bp": 10000,
+      "deployed": false,
+      "capacity_people": 0,
+      "completed_shelter_id": "emergency_shelter_north"
+    },
+    {
+      "id": "shelter_pad_south",
+      "firm_id": "F49",
+      "district_id": "south",
+      "kind": "deployable_shelter",
+      "condition_bp": 10000,
+      "deployed": false,
+      "capacity_people": 0,
+      "completed_shelter_id": "emergency_shelter_south"
+    }
+  ],
+  "routes": [
+    {
+      "id": "external_heavy",
+      "from": "port",
+      "to": "north_warehouse",
+      "travel_ticks": 2,
+      "heavy_slots_per_tick": 1,
+      "light_slots_per_tick": 0,
+      "open": true,
+      "bidirectional": true,
+      "capacity_shared_between_directions": true
+    },
+    {
+      "id": "external_light_detour",
+      "from": "port",
+      "to": "south_warehouse",
+      "travel_ticks": 3,
+      "heavy_slots_per_tick": 0,
+      "light_slots_per_tick": 2,
+      "open": true,
+      "bidirectional": true,
+      "capacity_shared_between_directions": true
+    },
+    {
+      "id": "domestic_north",
+      "from": "industrial_warehouse",
+      "to": "north_warehouse",
+      "travel_ticks": 1,
+      "heavy_slots_per_tick": 2,
+      "light_slots_per_tick": 4,
+      "shared_capacity_pool": "domestic",
+      "open": true,
+      "bidirectional": true,
+      "capacity_shared_between_directions": true
+    },
+    {
+      "id": "domestic_south",
+      "from": "industrial_warehouse",
+      "to": "south_warehouse",
+      "travel_ticks": 1,
+      "heavy_slots_per_tick": 2,
+      "light_slots_per_tick": 4,
+      "shared_capacity_pool": "domestic",
+      "open": true,
+      "bidirectional": true,
+      "capacity_shared_between_directions": true
+    },
+    {
+      "id": "last_mile_north",
+      "from": "north_warehouse",
+      "to": "north",
+      "travel_ticks": 1,
+      "heavy_slots_per_tick": 2,
+      "light_slots_per_tick": 4,
+      "shared_carrier_pool": true,
+      "open": true,
+      "bidirectional": true,
+      "capacity_shared_between_directions": true
+    },
+    {
+      "id": "last_mile_south",
+      "from": "south_warehouse",
+      "to": "south",
+      "travel_ticks": 1,
+      "heavy_slots_per_tick": 2,
+      "light_slots_per_tick": 4,
+      "shared_carrier_pool": true,
+      "open": true,
+      "bidirectional": true,
+      "capacity_shared_between_directions": true
+    }
+  ],
+  "transport": {
+    "blocked_clock": "hold",
+    "partial_delivery": "per_accepted_unit",
+    "loss_remedy": "cargo loss to supplier; unreceived commodity escrow refunded; base handling plus incurred freight costs retained; unspent freight escrow refunded",
+    "fuel_per_edge_departure": 1,
+    "drivers_per_travelling_vehicle": 1,
+    "empty_reposition_required": true,
+    "empty_return_required": true,
+    "parked_blocked_driver_release": true,
+    "freight_quote": "base_handling_fee + planned_edge_fuel_cost + planned_driver_wages; includes empty reposition and return",
+    "dispatch_quantity": "explicit positive quantity; reject excess; full outstanding quantity required if contract disallows partial",
+    "cargo_title_transfer": "on accepted delivery; supplier bears prior loss",
+    "reroute": "validate compatible path and top up escrow before rerouting; preserve incurred cost/time",
+    "cancel_before_departure": "release reservation and all escrow",
+    "cancel_after_departure": "park at safe node, fund real return, settle handling plus incurred and return costs, refund unspent escrow; source stock unavailable until actual return receipt",
+    "base_handling_fee_minor": {
+      "heavy": 1000,
+      "light": 500
+    }
+  },
+  "projects": {
+    "permanent_substation_replacement": {
+      "materials": {
+        "transformer": 1,
+        "electrical_parts": 2
+      },
+      "skill": "electricians",
+      "workers": 4,
+      "install_ticks": 4,
+      "inspection_ticks": 1,
+      "inspection_skill": "general",
+      "inspection_workers": 2,
+      "escrow_minor": 20000,
+      "install_release_minor_per_tick": 4000,
+      "inspection_release_minor": 4000,
+      "result_condition_bp": 10000,
+      "repair_power_dependency": false,
+      "cancel_after_installation": "16000minor paid;4000 refunded;installed_uncommissioned equipment persists;new inspection-only resume costs4000andonegeneralcrew2tick",
+      "inspection_resume_project_type": "permanent_substation_replacement",
+      "inspection_resume_detection": "same site has installed_uncommissioned matching job/equipment; reserve only remaining inspection, never a second transformer"
+    },
+    "temporary_generation": {
+      "materials": {
+        "electrical_parts": 2,
+        "fuel": 2
+      },
+      "skill": "general",
+      "workers": 2,
+      "setup_ticks": 2,
+      "escrow_minor": 8000,
+      "added_power_bp": 2000,
+      "max_operating_ticks": 8,
+      "operating_fuel_per_tick": 2
+    },
+    "heavy_corridor_repair": {
+      "materials": {
+        "steel": 3,
+        "concrete": 2,
+        "machine_parts": 2
+      },
+      "skill": "general",
+      "workers": 4,
+      "work_ticks": 4,
+      "escrow_minor": 12000,
+      "inspection_included_final_tick": true
+    },
+    "telecom_repair": {
+      "materials": {
+        "telecom_spares": 1
+      },
+      "skill": "technicians",
+      "workers": 2,
+      "work_ticks": 2,
+      "escrow_minor": 4000
+    },
+    "shelter_deployment": {
+      "materials_per_household": {
+        "shelter_kits": 1
+      },
+      "skill": "general",
+      "workers": 2,
+      "kits_per_work_tick": 5,
+      "credits_per_kit": 5,
+      "capacity_people_per_kit": 4,
+      "required_payload_field": "households",
+      "minimum_households": 1,
+      "maximum_households": 50,
+      "work_ticks": "ceil(households/5)",
+      "cost_minor_per_household": 500,
+      "global_capacity_limit_people": 200
+    }
+  },
+  "rules": {
+    "production": {
+      "input_reserve_batches": 2,
+      "finished_reserve_batches": 1,
+      "min_power_bp": 5000,
+      "work_per_tick": "floor(100*power_service_bp/10000)",
+      "one_active_job_per_firm": true
+    },
+    "accounting": {
+      "money_scale": 100,
+      "inventory_cost_basis": "FIFO by receipt_tick then lot_id; opening cost from goods base price",
+      "profit_tax_bp": 500,
+      "tax_period_ticks": 24,
+      "loan_offer_amount_minor": 50000,
+      "loan_max_acceptances": 1,
+      "interest_bp_per_period": 100,
+      "interest_period_ticks": 24,
+      "admin_wage_fund": "operating",
+      "routine_care_tariff_minor": 4000,
+      "routine_care_payer": "receiving_household_cohort",
+      "emergency_care_payer": "approved_emergency_health_escrow",
+      "care_fee_condition": "completed_treatment_only",
+      "unpaid_care": "queued_need_not_free_treatment",
+      "food_retail_quote": "ceil(base_price*1.50)+per_unit_landed_freight",
+      "production_cost_allocation": "by nonfuel output mass; minor-unit remainder to lowest resource ID",
+      "opening_equity": "cash + owned inventory opening cost + durable equipment book value; excludes customer goods held in custody",
+      "loan_counterparty_id": "external_supplier",
+      "opening_external_inventory_cost": "goods base_price_minor; one FIFO opening lot per resource, age0/warm_age0; owner and custodian are the named external entity; off-map storage is explicitly outside local capacity constraints",
+      "opening_household_equity": "household cash only; unpriced existing housing is a scenario capacity record, not a financial asset in P1"
+    },
+    "spoilage": {
+      "food": {
+        "safe_life_ticks": 168,
+        "loss_after_expiry": "ceil(available_plus_reserved*0.05) per tick",
+        "cold_required": false
+      },
+      "medicine": {
+        "cold_required": true,
+        "warm_grace_ticks": 2,
+        "loss_after_warm_grace": "ceil(available_plus_reserved*0.10) per tick",
+        "warm_age_reset_requires_cold_ticks": 1,
+        "loss_invalidates_reservations": true
+      }
+    },
+    "maintenance": {
+      "period_operating_ticks": 24,
+      "capacity_loss_bp_per_backlog": 500,
+      "min_capacity_bp": 5000,
+      "grid_inputs": {
+        "insulation": 1,
+        "electrical_parts": 1
+      },
+      "freight_inputs": {
+        "machine_parts": 1
+      },
+      "defense_inputs": {
+        "electrical_parts": 1
+      }
+    },
+    "households": {
+      "food_floor_cover_ticks": 2,
+      "medicine_floor_cover_ticks": 2,
+      "severe_care_after_unserved_ticks": 3,
+      "adverse_care_after_unserved_ticks": 6,
+      "displacement_service_threshold_bp": 5000,
+      "displacement_trigger_consecutive_ticks": 4,
+      "displacement_households_per_tick": 20,
+      "displacement_people_cap": 200,
+      "return_service_bp": 9000,
+      "return_consecutive_ticks": 4,
+      "global_evacuated_or_displaced_people_cap": 200
+    },
+    "defense": {
+      "readiness": "minimum(personnel_fill,equipment_fill,maintenance_condition,sensor_service,command_service)",
+      "score_comparison": "score < floor(readiness_bp/100)",
+      "no_attempt_without": [
+        "crew",
+        "ammunition",
+        "fuel",
+        "usable_equipment",
+        "sensor",
+        "command"
+      ],
+      "score_hash": "SHA256 UTF-8 seed:threat_id; first8hex modulo100",
+      "impact_emergency_cases": 10
+    },
+    "policy": {
+      "critical_service_first_industrial_power_demand_bp": 6000,
+      "emergency_duration_ticks": 12,
+      "emergency_procedure_cost": 5,
+      "timely_sunset_recovery": 3,
+      "late_emergency_penalty": 5,
+      "late_penalty_period_ticks": 24,
+      "restricted_aid_categories": [
+        "medicine",
+        "care",
+        "civilian_generator_fuel"
+      ],
+      "requisition_status": "deferred"
+    },
+    "legitimacy": {
+      "initial": 60,
+      "period_ticks": 24,
+      "performance": "clamp(floor((weighted_essential_service_bp-8000)/1000),-8,2)",
+      "distribution_gap_step_bp": 1000,
+      "equitable_gap_bp": 500,
+      "equitable_gain": 1,
+      "security_gain_per_intercept": 1,
+      "security_loss": "ceil(condition_loss_bp/2000)",
+      "essential_services": [
+        "power",
+        "water",
+        "health",
+        "telecom",
+        "food_access"
+      ]
+    },
+    "delegate": {
+      "objective": "protect_critical_services",
+      "max_spend_minor": 60000,
+      "expires_tick": 96,
+      "minimum_clinic_power_bp": 9000,
+      "minimum_civilian_fuel": 12,
+      "minimum_food_cover_ticks": 2,
+      "minimum_medicine_cover_ticks": 2,
+      "minimum_utility_electricians": 4,
+      "forbid_restricted_aid_for_defense": true,
+      "allowed_actions": [
+        "procure",
+        "dispatch_shipment",
+        "reroute_shipment",
+        "start_project",
+        "accept_aid"
+      ],
+      "candidate_order": [
+        "avoided_critical_unmet_service_desc",
+        "restoration_tick_asc",
+        "authorized_spend_asc",
+        "stable_id_asc"
+      ],
+      "service_floor_semantics": "restoration target if already breached; legal improving action allowed; reserve/budget/authority remain hard constraints; no silent worsening",
+      "default_spend_cap_scope": "shared citywide discretionary emergency authorization; every department reservation debits the same 60000-minor remaining cap, not six separate grants"
+    },
+    "power": {
+      "nominal_critical_demand": 40,
+      "nominal_industrial_demand": 60,
+      "critical_shares": {
+        "water": 10,
+        "clinics": 10,
+        "telecom": 5,
+        "defense_control": 5,
+        "essential_households": 10
+      },
+      "supply": "min(feed_capacity_units,condition_bp*100/10000)+temporary_generation; capped100",
+      "balanced_allocation": "proportional to 40:60 original demand",
+      "critical_priority_industrial_demand": 36,
+      "critical_priority_allocation": "serve up to40critical first, then up to36industrial",
+      "critical_service_bp": "floor(delivered_critical*10000/40)",
+      "industrial_service_bp": "floor(delivered_industrial*10000/60)",
+      "aggregate_power_bp": "floor((delivered_critical+delivered_industrial)*10000/100)",
+      "critical_bus_consumers": [
+        "water",
+        "clinic",
+        "telecom",
+        "defense_sensor"
+      ],
+      "industrial_bus_consumers": [
+        "manufacturers",
+        "automated_depots",
+        "cold_warehouses"
+      ]
+    },
+    "water": {
+      "pump_min_power_bp": 5000,
+      "nominal_demand_units_per_tick": 40,
+      "pump_capacity_units_per_tick": 60,
+      "reservoir_capacity_units": 80,
+      "pump_output": "min(floor(60*critical_power_bp/10000), demand+reservoir_free_capacity,available_treatment_credit)",
+      "chemical_credit": "consume one chemical when needed to add160treatment units; decrement by actual pumped units; no fractional credits lost",
+      "buffer_rule": "pump serves demand first; surplus fills reservoir; reservoir covers deficit; no free reload refill"
+    },
+    "labor_allocation": {
+      "district_skills": "home-cohort ownership; totals equal global skills; citywide strategic assignments are allowed absent strike, illness, displacement or another reservation",
+      "driver_exception": "employer-bound eligible vehicle owner groups; no automatic substitution across employers",
+      "worker_selection": "lowest available stable worker ID within eligible skill and employer constraints"
+    },
+    "standing_offers": {
+      "offer_id": "<supplier_id>_<resource_id>_standing",
+      "unit_price_minor": "goods base_price_minor; carrier fee separately escrowed",
+      "quantity": "currently available unreserved saleable stock; reservation immediately reduces availability",
+      "expiry_tick": 96,
+      "quote_revision": "supplier inventory revision captured at acceptance; stale quote revalidates or rejects; no infinite backorder",
+      "external_supplier_id": "external_supplier",
+      "loan_offer_id": "external_supplier_emergency_loan",
+      "aid_offer_id": "external_aid_civilian_recovery"
+    },
+    "replacement_resumption": {
+      "command": "start_project",
+      "project_type": "permanent_substation_replacement",
+      "condition": "exactly one installed uncommissioned replacement at the same site",
+      "effect": "return existing project ID and a new operation; reserve inspection only; no repeated installation or materials",
+      "inspection_cost_minor": 4000,
+      "general_workers": 2,
+      "work_ticks": 1,
+      "ambiguous_pending_installations": "reject"
+    }
+  },
+  "events": [
+    {
+      "tick": 8,
+      "type": "freight_strike",
+      "id": "freight_wage_dispute",
+      "drivers_withdrawn": 6,
+      "demanded_wage_minor": 120,
+      "employee_groups": {
+        "F33": 3,
+        "F35": 3
+      },
+      "automatic_cross_firm_hiring": false
+    },
+    {
+      "tick": 12,
+      "type": "route_closure",
+      "route_id": "external_heavy"
+    },
+    {
+      "tick": 14,
+      "type": "warning",
+      "id": "north_warning",
+      "possible_threats": 2,
+      "window_hours": [
+        2,
+        4
+      ],
+      "confidence_bp": 7000
+    },
+    {
+      "tick": 16,
+      "type": "threat",
+      "id": "strike_a",
+      "site_id": "substation_north",
+      "golden_score": 75,
+      "damage_bp": 6000
+    },
+    {
+      "tick": 18,
+      "type": "threat",
+      "id": "strike_b",
+      "site_id": "substation_north",
+      "golden_score": 25,
+      "damage_bp": 2000
+    },
+    {
+      "tick": 20,
+      "type": "offer_available",
+      "offer_id": "medical_cash_aid",
+      "expires_tick": 48,
+      "amount_minor": 10000
+    },
+    {
+      "tick": 20,
+      "type": "offer_available",
+      "offer_id": "civilian_in_kind_aid",
+      "expires_tick": 48,
+      "resources": {
+        "transformer": 1,
+        "medicine": 10,
+        "fuel": 12
+      },
+      "obligation": "civilian_use_and_reporting"
+    },
+    {
+      "tick": 72,
+      "type": "recovery_checkpoint"
+    },
+    {
+      "tick": 96,
+      "type": "aftercare_checkpoint"
+    }
+  ],
+  "doctrines": [
+    {
+      "id": "civil_resilience",
+      "mobilization": "balanced",
+      "power_priority": "critical_service_first",
+      "authorize": [
+        "temporary_generation",
+        "heavy_corridor_repair",
+        "shelter_deployment"
+      ],
+      "preserve_civilian_fuel": true,
+      "allow_loan": false
+    },
+    {
+      "id": "domestic_restoration",
+      "mobilization": "balanced",
+      "power_priority": "balanced",
+      "authorize": [
+        "transformer_batch",
+        "permanent_substation_replacement",
+        "settle_strike"
+      ],
+      "reserve_domestic_freight_for_repair": true,
+      "allow_loan": false
+    },
+    {
+      "id": "external_mutual_aid",
+      "mobilization_during_warning": "defense_priority",
+      "mobilization_after_last_threat": "balanced",
+      "authorize": [
+        "heavy_corridor_repair",
+        "accept_aid",
+        "issue_loan"
+      ],
+      "loan_max_count": 1
+    }
+  ],
+  "success": {
+    "deadline_tick": 72,
+    "hold_through_tick": 96,
+    "minimum_critical_service_bp": 9000,
+    "critical_services": [
+      "critical_power",
+      "water",
+      "health"
+    ],
+    "civilian_food_and_medicine_cover_ticks": 2,
+    "negative_available_stock_allowed": false,
+    "unexplained_money_allowed": false,
+    "duplicate_effects_allowed": false,
+    "reset_on_success": false,
+    "minimum_industrial_throughput_bp": 5000,
+    "industrial_throughput_window_ticks": 8
+  },
+  "micro_oracles": {
+    "F1": {
+      "source_initial": 10,
+      "destination_initial": 0,
+      "quantity": 4,
+      "capacity": 4,
+      "travel_ticks": 2,
+      "open_arrival_tick": 2,
+      "closed_ticks": [
+        1,
+        2
+      ],
+      "reopen_tick": 3,
+      "delayed_arrival_tick": 4
+    },
+    "F2": {
+      "initial_condition_bp": 4000,
+      "escrow_minor": 20000,
+      "install_ticks": 4,
+      "inspection_ticks": 1,
+      "condition_before_inspection_bp": 4000,
+      "condition_after_inspection_bp": 10000,
+      "cancel_after_install_ticks": 2,
+      "paid_minor": 8000,
+      "refund_minor": 12000
+    },
+    "F3": {
+      "grid_power_bp": 4000,
+      "water_buffer": 80,
+      "water_demand": 40,
+      "clinic_fuel": 6,
+      "fuel_burn": 2,
+      "water_service_bp": [
+        10000,
+        10000,
+        0,
+        0
+      ],
+      "clinic_power_bp": [
+        10000,
+        10000,
+        10000,
+        4000
+      ],
+      "health_service_bp": [
+        10000,
+        10000,
+        0,
+        0
+      ]
+    },
+    "F4": {
+      "electricians_total": 12,
+      "balanced": [
+        4,
+        4,
+        4
+      ],
+      "defense_priority": [
+        4,
+        0,
+        8
+      ],
+      "allocation_order": [
+        "utility",
+        "workshop",
+        "defense"
+      ]
+    },
+    "F5": {
+      "medical_aid_minor": 10000,
+      "medicine_price_minor": 2000,
+      "medicine_after_purchase_balance_minor": 8000,
+      "loan_principal_minor": 50000,
+      "interest_due_minor": 500
+    }
+  },
+  "limitations": [
+    "No P1 execution or host proof is implied by this profile.",
+    "Full-scenario economic balance and all three doctrine viability remain unverified.",
+    "Reference resident and route identities must not be fabricated as native host facts."
+  ],
+  "driver_employment_groups": [
+    {
+      "employer_id": "F33",
+      "workers": 3,
+      "eligible_vehicle_owner_id": "F33",
+      "on_strike_at_start": false
+    },
+    {
+      "employer_id": "F34",
+      "workers": 3,
+      "eligible_vehicle_owner_id": "F34",
+      "on_strike_at_start": false
+    },
+    {
+      "employer_id": "F35",
+      "workers": 3,
+      "eligible_vehicle_owner_id": "F35",
+      "on_strike_at_start": false
+    },
+    {
+      "employer_id": "F36",
+      "workers": 3,
+      "eligible_vehicle_owner_id": "F36",
+      "on_strike_at_start": false
+    }
+  ],
+  "treasury_opening_inventory_value_minor": 651000,
+  "treasury_opening_equity_minor": 1151000,
+  "opening_genesis_postings": [
+    {
+      "owner_id": "F01",
+      "debit_account": "cash",
+      "credit_account": "opening_equity",
+      "amount_minor": 100000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F01",
+      "debit_account": "inventory",
+      "credit_account": "opening_equity",
+      "amount_minor": 32000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F02",
+      "debit_account": "cash",
+      "credit_account": "opening_equity",
+      "amount_minor": 100000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F02",
+      "debit_account": "inventory",
+      "credit_account": "opening_equity",
+      "amount_minor": 32000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F03",
+      "debit_account": "cash",
+      "credit_account": "opening_equity",
+      "amount_minor": 100000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F03",
+      "debit_account": "inventory",
+      "credit_account": "opening_equity",
+      "amount_minor": 32000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F04",
+      "debit_account": "cash",
+      "credit_account": "opening_equity",
+      "amount_minor": 100000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F04",
+      "debit_account": "inventory",
+      "credit_account": "opening_equity",
+      "amount_minor": 32000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F05",
+      "debit_account": "cash",
+      "credit_account": "opening_equity",
+      "amount_minor": 100000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F05",
+      "debit_account": "inventory",
+      "credit_account": "opening_equity",
+      "amount_minor": 82000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F06",
+      "debit_account": "cash",
+      "credit_account": "opening_equity",
+      "amount_minor": 100000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F06",
+      "debit_account": "inventory",
+      "credit_account": "opening_equity",
+      "amount_minor": 82000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F07",
+      "debit_account": "cash",
+      "credit_account": "opening_equity",
+      "amount_minor": 100000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F07",
+      "debit_account": "inventory",
+      "credit_account": "opening_equity",
+      "amount_minor": 10000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F08",
+      "debit_account": "cash",
+      "credit_account": "opening_equity",
+      "amount_minor": 100000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F08",
+      "debit_account": "inventory",
+      "credit_account": "opening_equity",
+      "amount_minor": 24000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F09",
+      "debit_account": "cash",
+      "credit_account": "opening_equity",
+      "amount_minor": 100000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F09",
+      "debit_account": "inventory",
+      "credit_account": "opening_equity",
+      "amount_minor": 21000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F10",
+      "debit_account": "cash",
+      "credit_account": "opening_equity",
+      "amount_minor": 100000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F10",
+      "debit_account": "inventory",
+      "credit_account": "opening_equity",
+      "amount_minor": 21000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F11",
+      "debit_account": "cash",
+      "credit_account": "opening_equity",
+      "amount_minor": 100000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F11",
+      "debit_account": "inventory",
+      "credit_account": "opening_equity",
+      "amount_minor": 21000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F12",
+      "debit_account": "cash",
+      "credit_account": "opening_equity",
+      "amount_minor": 100000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F12",
+      "debit_account": "inventory",
+      "credit_account": "opening_equity",
+      "amount_minor": 21000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F13",
+      "debit_account": "cash",
+      "credit_account": "opening_equity",
+      "amount_minor": 100000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F13",
+      "debit_account": "inventory",
+      "credit_account": "opening_equity",
+      "amount_minor": 14000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F14",
+      "debit_account": "cash",
+      "credit_account": "opening_equity",
+      "amount_minor": 100000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F14",
+      "debit_account": "inventory",
+      "credit_account": "opening_equity",
+      "amount_minor": 14000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F15",
+      "debit_account": "cash",
+      "credit_account": "opening_equity",
+      "amount_minor": 100000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F15",
+      "debit_account": "inventory",
+      "credit_account": "opening_equity",
+      "amount_minor": 6000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F16",
+      "debit_account": "cash",
+      "credit_account": "opening_equity",
+      "amount_minor": 100000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F16",
+      "debit_account": "inventory",
+      "credit_account": "opening_equity",
+      "amount_minor": 6000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F17",
+      "debit_account": "cash",
+      "credit_account": "opening_equity",
+      "amount_minor": 100000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F17",
+      "debit_account": "inventory",
+      "credit_account": "opening_equity",
+      "amount_minor": 4000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F18",
+      "debit_account": "cash",
+      "credit_account": "opening_equity",
+      "amount_minor": 100000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F18",
+      "debit_account": "inventory",
+      "credit_account": "opening_equity",
+      "amount_minor": 4000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F19",
+      "debit_account": "cash",
+      "credit_account": "opening_equity",
+      "amount_minor": 100000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F19",
+      "debit_account": "inventory",
+      "credit_account": "opening_equity",
+      "amount_minor": 4000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F20",
+      "debit_account": "cash",
+      "credit_account": "opening_equity",
+      "amount_minor": 100000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F20",
+      "debit_account": "inventory",
+      "credit_account": "opening_equity",
+      "amount_minor": 4000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F21",
+      "debit_account": "cash",
+      "credit_account": "opening_equity",
+      "amount_minor": 100000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F21",
+      "debit_account": "inventory",
+      "credit_account": "opening_equity",
+      "amount_minor": 27000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F21",
+      "debit_account": "equipment",
+      "credit_account": "opening_equity",
+      "amount_minor": 10000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F22",
+      "debit_account": "cash",
+      "credit_account": "opening_equity",
+      "amount_minor": 100000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F22",
+      "debit_account": "inventory",
+      "credit_account": "opening_equity",
+      "amount_minor": 27000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F22",
+      "debit_account": "equipment",
+      "credit_account": "opening_equity",
+      "amount_minor": 10000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F23",
+      "debit_account": "cash",
+      "credit_account": "opening_equity",
+      "amount_minor": 100000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F23",
+      "debit_account": "inventory",
+      "credit_account": "opening_equity",
+      "amount_minor": 27000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F23",
+      "debit_account": "equipment",
+      "credit_account": "opening_equity",
+      "amount_minor": 10000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F24",
+      "debit_account": "cash",
+      "credit_account": "opening_equity",
+      "amount_minor": 100000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F24",
+      "debit_account": "inventory",
+      "credit_account": "opening_equity",
+      "amount_minor": 27000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F24",
+      "debit_account": "equipment",
+      "credit_account": "opening_equity",
+      "amount_minor": 10000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F25",
+      "debit_account": "cash",
+      "credit_account": "opening_equity",
+      "amount_minor": 100000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F25",
+      "debit_account": "inventory",
+      "credit_account": "opening_equity",
+      "amount_minor": 43000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F25",
+      "debit_account": "equipment",
+      "credit_account": "opening_equity",
+      "amount_minor": 10000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F26",
+      "debit_account": "cash",
+      "credit_account": "opening_equity",
+      "amount_minor": 100000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F26",
+      "debit_account": "inventory",
+      "credit_account": "opening_equity",
+      "amount_minor": 43000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F26",
+      "debit_account": "equipment",
+      "credit_account": "opening_equity",
+      "amount_minor": 10000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F27",
+      "debit_account": "cash",
+      "credit_account": "opening_equity",
+      "amount_minor": 100000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F28",
+      "debit_account": "cash",
+      "credit_account": "opening_equity",
+      "amount_minor": 100000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F29",
+      "debit_account": "cash",
+      "credit_account": "opening_equity",
+      "amount_minor": 100000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F29",
+      "debit_account": "inventory",
+      "credit_account": "opening_equity",
+      "amount_minor": 255000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F30",
+      "debit_account": "cash",
+      "credit_account": "opening_equity",
+      "amount_minor": 100000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F30",
+      "debit_account": "inventory",
+      "credit_account": "opening_equity",
+      "amount_minor": 196000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F31",
+      "debit_account": "cash",
+      "credit_account": "opening_equity",
+      "amount_minor": 100000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F32",
+      "debit_account": "cash",
+      "credit_account": "opening_equity",
+      "amount_minor": 100000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F33",
+      "debit_account": "cash",
+      "credit_account": "opening_equity",
+      "amount_minor": 100000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F33",
+      "debit_account": "inventory",
+      "credit_account": "opening_equity",
+      "amount_minor": 6000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F33",
+      "debit_account": "equipment",
+      "credit_account": "opening_equity",
+      "amount_minor": 40000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F34",
+      "debit_account": "cash",
+      "credit_account": "opening_equity",
+      "amount_minor": 100000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F34",
+      "debit_account": "inventory",
+      "credit_account": "opening_equity",
+      "amount_minor": 6000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F34",
+      "debit_account": "equipment",
+      "credit_account": "opening_equity",
+      "amount_minor": 40000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F35",
+      "debit_account": "cash",
+      "credit_account": "opening_equity",
+      "amount_minor": 100000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F35",
+      "debit_account": "inventory",
+      "credit_account": "opening_equity",
+      "amount_minor": 6000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F35",
+      "debit_account": "equipment",
+      "credit_account": "opening_equity",
+      "amount_minor": 40000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F36",
+      "debit_account": "cash",
+      "credit_account": "opening_equity",
+      "amount_minor": 100000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F36",
+      "debit_account": "inventory",
+      "credit_account": "opening_equity",
+      "amount_minor": 6000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F36",
+      "debit_account": "equipment",
+      "credit_account": "opening_equity",
+      "amount_minor": 40000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F37",
+      "debit_account": "cash",
+      "credit_account": "opening_equity",
+      "amount_minor": 100000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F37",
+      "debit_account": "inventory",
+      "credit_account": "opening_equity",
+      "amount_minor": 34000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F37",
+      "debit_account": "equipment",
+      "credit_account": "opening_equity",
+      "amount_minor": 30000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F38",
+      "debit_account": "cash",
+      "credit_account": "opening_equity",
+      "amount_minor": 100000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F38",
+      "debit_account": "inventory",
+      "credit_account": "opening_equity",
+      "amount_minor": 34000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F38",
+      "debit_account": "equipment",
+      "credit_account": "opening_equity",
+      "amount_minor": 30000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F39",
+      "debit_account": "cash",
+      "credit_account": "opening_equity",
+      "amount_minor": 100000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F39",
+      "debit_account": "inventory",
+      "credit_account": "opening_equity",
+      "amount_minor": 19000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F40",
+      "debit_account": "cash",
+      "credit_account": "opening_equity",
+      "amount_minor": 100000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F40",
+      "debit_account": "inventory",
+      "credit_account": "opening_equity",
+      "amount_minor": 19000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F41",
+      "debit_account": "cash",
+      "credit_account": "opening_equity",
+      "amount_minor": 100000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F41",
+      "debit_account": "inventory",
+      "credit_account": "opening_equity",
+      "amount_minor": 36000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F42",
+      "debit_account": "cash",
+      "credit_account": "opening_equity",
+      "amount_minor": 100000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F42",
+      "debit_account": "inventory",
+      "credit_account": "opening_equity",
+      "amount_minor": 36000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F43",
+      "debit_account": "cash",
+      "credit_account": "opening_equity",
+      "amount_minor": 100000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F43",
+      "debit_account": "inventory",
+      "credit_account": "opening_equity",
+      "amount_minor": 30000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F44",
+      "debit_account": "cash",
+      "credit_account": "opening_equity",
+      "amount_minor": 100000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F44",
+      "debit_account": "inventory",
+      "credit_account": "opening_equity",
+      "amount_minor": 30000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F45",
+      "debit_account": "cash",
+      "credit_account": "opening_equity",
+      "amount_minor": 100000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F45",
+      "debit_account": "inventory",
+      "credit_account": "opening_equity",
+      "amount_minor": 46000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F46",
+      "debit_account": "cash",
+      "credit_account": "opening_equity",
+      "amount_minor": 100000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F46",
+      "debit_account": "inventory",
+      "credit_account": "opening_equity",
+      "amount_minor": 46000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F47",
+      "debit_account": "cash",
+      "credit_account": "opening_equity",
+      "amount_minor": 100000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F47",
+      "debit_account": "inventory",
+      "credit_account": "opening_equity",
+      "amount_minor": 46000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F48",
+      "debit_account": "cash",
+      "credit_account": "opening_equity",
+      "amount_minor": 100000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F48",
+      "debit_account": "inventory",
+      "credit_account": "opening_equity",
+      "amount_minor": 26000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F48",
+      "debit_account": "equipment",
+      "credit_account": "opening_equity",
+      "amount_minor": 60000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F49",
+      "debit_account": "cash",
+      "credit_account": "opening_equity",
+      "amount_minor": 100000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F49",
+      "debit_account": "inventory",
+      "credit_account": "opening_equity",
+      "amount_minor": 47000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F50",
+      "debit_account": "cash",
+      "credit_account": "opening_equity",
+      "amount_minor": 100000,
+      "genesis": true
+    },
+    {
+      "owner_id": "F50",
+      "debit_account": "inventory",
+      "credit_account": "opening_equity",
+      "amount_minor": 52000,
+      "genesis": true
+    },
+    {
+      "owner_id": "treasury",
+      "debit_account": "fund/operating",
+      "credit_account": "opening_equity",
+      "amount_minor": 200000,
+      "genesis": true
+    },
+    {
+      "owner_id": "treasury",
+      "debit_account": "fund/capital",
+      "credit_account": "opening_equity",
+      "amount_minor": 200000,
+      "genesis": true
+    },
+    {
+      "owner_id": "treasury",
+      "debit_account": "fund/emergency",
+      "credit_account": "opening_equity",
+      "amount_minor": 100000,
+      "genesis": true
+    },
+    {
+      "owner_id": "treasury",
+      "debit_account": "inventory",
+      "credit_account": "opening_equity",
+      "amount_minor": 651000,
+      "genesis": true
+    },
+    {
+      "owner_id": "external_supplier",
+      "debit_account": "cash",
+      "credit_account": "opening_equity",
+      "amount_minor": 100000000,
+      "genesis": true
+    },
+    {
+      "owner_id": "external_supplier",
+      "debit_account": "inventory",
+      "credit_account": "opening_equity",
+      "amount_minor": 20220000,
+      "genesis": true
+    },
+    {
+      "owner_id": "external_aid",
+      "debit_account": "cash",
+      "credit_account": "opening_equity",
+      "amount_minor": 10000,
+      "genesis": true
+    },
+    {
+      "owner_id": "external_aid",
+      "debit_account": "inventory",
+      "credit_account": "opening_equity",
+      "amount_minor": 56000,
+      "genesis": true
+    },
+    {
+      "owner_id": "households_north",
+      "debit_account": "cash",
+      "credit_account": "opening_equity",
+      "amount_minor": 1000000,
+      "genesis": true
+    },
+    {
+      "owner_id": "households_south",
+      "debit_account": "cash",
+      "credit_account": "opening_equity",
+      "amount_minor": 2000000,
+      "genesis": true
+    }
+  ]
+}
