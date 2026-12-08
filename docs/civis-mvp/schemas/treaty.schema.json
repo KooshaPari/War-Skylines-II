@@ -1,0 +1,148 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://phenotype.local/schemas/civis-mvp/treaty.schema.json",
+  "title": "CivisDiplomaticRelationAndTreaty",
+  "description": "Canonical ordered Pair(polity_lo < polity_hi) diplomacy state, 8-state Civis FSM, Treaties in basis points, CasusBelli, and on-map WarGoal.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "polity_lo",
+    "polity_hi",
+    "diplomatic_state",
+    "standing",
+    "border_tension_milli",
+    "last_updated_tick",
+    "active_casus_belli",
+    "active_war_goal",
+    "treaties"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "polity_lo": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Canonical lower PolityId (invariant: polity_lo < polity_hi)."
+    },
+    "polity_hi": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Canonical higher PolityId (invariant: polity_lo < polity_hi)."
+    },
+    "diplomatic_state": {
+      "type": "string",
+      "enum": [
+        "Cooperative",
+        "Strained",
+        "Sanctioned",
+        "Escalating",
+        "ActiveConflict",
+        "Deescalating",
+        "ColdWar",
+        "Alliance"
+      ]
+    },
+    "standing": {
+      "type": "integer",
+      "minimum": -1000,
+      "maximum": 1000
+    },
+    "border_tension_milli": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000
+    },
+    "last_updated_tick": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "active_casus_belli": {
+      "type": ["string", "null"],
+      "enum": [
+        null,
+        "TerritorialDispute",
+        "SanctionBreakthrough",
+        "AllyDefense",
+        "ResourceCorridorSeizure",
+        "ProxyConflict",
+        "RetaliationStrike",
+        "GodIntervention"
+      ]
+    },
+    "active_war_goal": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["goal_type", "initiator_polity_id", "target_site_id", "warscore_bp"],
+      "properties": {
+        "goal_type": {
+          "type": "string",
+          "enum": ["AnnexTile", "DestroyHQ", "DemilitarizeSite", "Vassalize", "ClearRaiders"]
+        },
+        "initiator_polity_id": { "type": "integer", "minimum": 0 },
+        "target_site_id": { "type": ["integer", "null"], "minimum": 1 },
+        "warscore_bp": { "type": "integer", "minimum": 0, "maximum": 10000 }
+      }
+    },
+    "treaties": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "treaty_id",
+          "treaty_type",
+          "status",
+          "signed_tick",
+          "expiration_tick",
+          "terms"
+        ],
+        "properties": {
+          "treaty_id": { "type": "integer", "minimum": 1 },
+          "treaty_type": {
+            "type": "string",
+            "enum": [
+              "Peace",
+              "Trade",
+              "OpenBorders",
+              "Airspace",
+              "NonAggression",
+              "DefensivePact",
+              "Alliance",
+              "Tribute",
+              "Vassalage"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": ["Proposed", "Active", "Broken", "Expired"]
+          },
+          "signed_tick": { "type": "integer", "minimum": 0 },
+          "expiration_tick": { "type": ["integer", "null"], "minimum": 0 },
+          "terms": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "trade_ratio_lo_bp",
+              "trade_ratio_hi_bp",
+              "tribute_minor_per_cycle",
+              "military_access",
+              "airspace_access",
+              "mutual_defense"
+            ],
+            "properties": {
+              "trade_ratio_lo_bp": { "type": "integer", "minimum": 0, "maximum": 10000 },
+              "trade_ratio_hi_bp": { "type": "integer", "minimum": 0, "maximum": 10000 },
+              "tribute_minor_per_cycle": { "type": "integer", "minimum": 0 },
+              "military_access": { "type": "boolean" },
+              "airspace_access": { "type": "boolean" },
+              "mutual_defense": { "type": "boolean" }
+            }
+          }
+        }
+      }
+    }
+  }
+}
