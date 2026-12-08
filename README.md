@@ -9,21 +9,28 @@ semantics (proved offline in local `p1r/`) into the real game runtime.
 
 | Path | Purpose |
 |---|---|
-| `src/Wsii.P1H/Mod.cs` | `Game.Modding.IMod` entry point, verified against the installed `Game.dll` |
-| `src/Wsii.P1H/P1HProbeSystem.cs` | `GameSystemBase` registered at `SystemUpdatePhase.GameSimulation` |
+| `src/Wsii.P1H/Mod.cs` | `Game.Modding.IMod` entry point (v0.2.0, `.WsiiP1H`), verified against the installed `Game.dll` |
+| `src/Wsii.P1H/PhaseProbeSystem.cs` | `GameSystemBase` probes (`P1HProbeSystem` at `GameSimulation`, `P1HMenuProbeSystem` at `LateUpdate`) |
+| `src/Wsii.P1H/StructuralGuard.cs` | Narrow 4-method prefix-only Harmony crash guard for WSII 0.1.1.50 (`disable_patch.flag` kill-switch) |
+| `src/Wsii.P1H/AutoLoadSystem.cs` | Save-type-validated `.cok` autoload helper (`autoload.flag`) |
 | `src/Wsii.P1H/CommandLedger.cs` | Game-free command admission: idempotent replay, payload conflict, stale revision, past tick |
 | `src/Wsii.P1H/fixtures/commands.txt` | Shared fixture, replayed identically by the mod and by the offline checks |
+| `p1r/` | Offline Python 3 integer double-entry, FIFO inventory, and non-teleporting freight oracle (107 tests) |
 | `tests/Wsii.P1H.Semantics/` | Zero-dependency console checks over that same fixture |
 | `tools/cs2ctl.py` | **Supported way to drive the game**: launch via Steam, press Play in the launcher, await the mod's OnLoad, collect evidence, stop gracefully |
+| `tools/gus.py` | Zero-dependency CLI client for GusCityMod live localhost telemetry (`127.0.0.1:8642`) |
 | `tools/selftest-cs2ctl.py` | Proves the parsing works, that launch refuses the wrong states, and that no script launches `Cities2.exe` directly |
 | `skills/cs2-ops/SKILL.md` | Project skill: rules and failure modes for CS2 evidence runs. Never launch `Cities2.exe` directly |
 | `scripts/check.ps1` | One gate: build, semantics, artifact checks, deploy freshness. `-Deploy` also installs |
+| `scripts/verify-mods.ps1` | Live game evidence gate (vendor SHA-256, 4/4 guard coverage, fixture parity, zero crash markers) |
 | `scripts/selftest-gate.ps1` | Proves the gate can fail: stale install, missing game ABI, foreign assembly, corrupted binary |
-| `scripts/compare-log.ps1` | Diff the game's admission log against the offline verdicts |
+| `scripts/compare-log.ps1` | Diff the latest game admission log block against the offline verdicts |
 | `scripts/verify-assembly.ps1` | Reflection-only assertion that the built DLL matches the game API |
-| `scripts/deploy.ps1` | Copy build output into the local `Mods\WsiiP1H` folder |
-| `docs/INTEGRATION_MAP.md` | The verified integration surface, with evidence per claim |
+| `scripts/deploy.ps1` | Copy build output into the local `Mods\.WsiiP1H` folder |
+| `docs/civis-mvp/` | **Civis MVP agent sprint pack** (continuous on-map combined arms, WorldBox controls, BDD, schemas, WBS/DAG/PERT) |
+| `docs/INTEGRATION_MAP.md` | The verified integration surface & v0.2.0 deployed topology, with evidence per claim |
 | `docs/SLICE_1.md` | Slice 1 acceptance criteria and current result |
+| `merge/wsii40-overlay/FINDINGS-0.2.0.md` | Rollback findings for the 0.1.1.47 merge overlay |
 
 ## Build
 
