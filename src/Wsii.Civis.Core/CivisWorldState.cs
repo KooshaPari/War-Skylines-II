@@ -101,6 +101,8 @@ namespace Wsii.Civis.Core
         }
 
         public long CurrentTick { get; set; }
+        public float WorldSizeMeters { get; set; } = 14336f;
+        public int GridDimension { get; set; } = 23;
         public uint NextPolityId { get; private set; } = 1;
         public uint NextSiteId { get; private set; } = 100;
         public uint NextTreatyId { get; private set; } = 1000;
@@ -152,6 +154,11 @@ namespace Wsii.Civis.Core
             };
             NextSiteId = 101;
             Ledger.Post("polity:0", "cash", "opening_equity", player.TreasuryMinor, "genesis", 0);
+        }
+
+        public TileGrid GetTileGrid()
+        {
+            return new TileGrid(WorldSizeMeters, GridDimension);
         }
 
         public DiplomaticRelationState GetOrCreateRelation(uint a, uint b)
@@ -219,7 +226,19 @@ namespace Wsii.Civis.Core
                     ApplyDeclareWar(cmd, CasusBelli.TerritorialDispute);
                     break;
                 case "diplomacy.negotiate_peace":
-                    ApplyForcePeace(cmd);
+                    if (cmd.WarGoalType != WarGoalType.None)
+                    {
+                        DiplomacyEngine.ResolveWarGoalAndSignPeace(
+                            this,
+                            cmd.SourcePolityId,
+                            cmd.TargetPolityId,
+                            cmd.WarGoalType,
+                            cmd.SiteId);
+                    }
+                    else
+                    {
+                        ApplyForcePeace(cmd);
+                    }
                     break;
                 case "unit.issue_order":
                     if (Units.TryGetValue(cmd.UnitId, out var unit))
@@ -531,6 +550,8 @@ namespace Wsii.Civis.Core
             var root = new KeyedBlockWriter();
             root.WriteInt32(CivisConstants.RootVersionKey, CivisConstants.SaveFormatVersion);
             root.WriteInt64("current_tick", CurrentTick);
+            root.WriteFloat32("world_size_meters", WorldSizeMeters);
+            root.WriteInt32("grid_dimension", GridDimension);
             root.WriteUInt32("next_polity_id", NextPolityId);
             root.WriteUInt32("next_site_id", NextSiteId);
             root.WriteUInt32("next_treaty_id", NextTreatyId);
@@ -695,6 +716,8 @@ namespace Wsii.Civis.Core
             world.Ledger.Clear();
 
             world.CurrentTick = root.GetInt64("current_tick", 0);
+            world.WorldSizeMeters = root.GetFloat32("world_size_meters", 14336f);
+            world.GridDimension = root.GetInt32("grid_dimension", 23);
             world.NextPolityId = root.GetUInt32("next_polity_id", 1);
             world.NextSiteId = root.GetUInt32("next_site_id", 100);
             world.NextTreatyId = root.GetUInt32("next_treaty_id", 1000);

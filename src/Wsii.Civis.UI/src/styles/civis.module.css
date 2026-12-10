@@ -1,0 +1,129 @@
+.panel {
+  display: flex;
+  flex-direction: column;
+  width: 34rem;
+  max-height: 82%;
+  min-height: 0;
+  padding: 1rem;
+  background-color: rgba(18, 24, 34, 0.92);
+  border: 0.1rem solid #334155;
+  border-radius: 0.5rem;
+  color: #e2e8f0;
+  -webkit-user-select: none;
+  font-size: 0.9rem;
+}
+
+.header {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.75rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 0.08rem solid #334155;
+}
+
+.title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #f8fafc;
+}
+
+.badge {
+  padding: 0.2rem 0.5rem;
+  border-radius: 0.25rem;
+  background-color: #1e293b;
+  color: #93c5fd;
+  font-size: 0.75rem;
+}
+
+.scrollArea {
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.section {
+  margin-bottom: 0.85rem;
+  padding: 0.65rem;
+  background-color: rgba(30, 41, 59, 0.78);
+  border-radius: 0.35rem;
+}
+
+.sectionTitle {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #cbd5e1;
+  margin-bottom: 0.5rem;
+}
+
+.buttonRow {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+
+.actionBtn {
+  margin-right: 0.45rem;
+  margin-bottom: 0.45rem;
+  padding: 0.4rem 0.65rem;
+  border: 0.08rem solid #475569;
+  border-radius: 0.25rem;
+  background-color: #1e293b;
+  color: #f8fafc;
+  cursor: pointer;
+  font-size: 0.8rem;
+  transition: background-color 0.12s ease;
+}
+
+.actionBtn:hover {
+  background-color: #334155;
+}
+
+.dangerBtn {
+  background-color: #7f1d1d;
+  border-color: #b91c1c;
+}
+
+.peaceBtn {
+  background-color: #14532d;
+  border-color: #15803d;
+}
+
+.row {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.35rem;
+  padding: 0.35rem 0.45rem;
+  background-color: rgba(15, 23, 42, 0.7);
+  border-radius: 0.25rem;
+}
+
+.controlGroup {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  margin-bottom: 0.45rem;
+}
+
+.label {
+  margin-right: 0.5rem;
+  color: #94a3b8;
+  font-size: 0.8rem;
+}
+
+.selectInput {
+  padding: 0.25rem 0.4rem;
+  background-color: #0f172a;
+  color: #e2e8f0;
+  border: 0.08rem solid #475569;
+  border-radius: 0.25rem;
+  font-size: 0.8rem;
+}
+
+.rangeInput {
+  width: 55%;
+}

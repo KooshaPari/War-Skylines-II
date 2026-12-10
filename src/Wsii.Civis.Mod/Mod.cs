@@ -6,6 +6,7 @@ using Game.Modding;
 using Game.SceneFlow;
 using Wsii.Civis.Mod.Systems;
 using Wsii.Civis.Mod.TestBridge;
+using Wsii.Civis.Mod.UI;
 
 namespace Wsii.Civis.Mod
 {
@@ -45,10 +46,11 @@ namespace Wsii.Civis.Mod
                 updateSystem.UpdateAt<CivisSimulationSystem>(SystemUpdatePhase.GameSimulation);
                 updateSystem.UpdateAt<CivisCommandBarrierSystem>(SystemUpdatePhase.ModificationEnd);
                 updateSystem.UpdateAt<CivisPostLoadValidationSystem>(SystemUpdatePhase.Deserialize);
+                updateSystem.UpdateAt<CivisGodToolbarUISystem>(SystemUpdatePhase.UIUpdate);
                 updateSystem.UpdateAt<CivisTestBridgeSystem>(SystemUpdatePhase.UIUpdate);
                 updateSystem.UpdateAt<CivisTestBridgeSystem>(SystemUpdatePhase.ModificationEnd);
 
-                Log.Info("OnLoad exit systems=4");
+                Log.Info("OnLoad exit systems=5");
             }
             catch (Exception ex)
             {
