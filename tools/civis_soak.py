@@ -14,18 +14,36 @@ import argparse
 import json
 import os
 import pathlib
+import re
+import shutil
 import subprocess
 import sys
+import tempfile
 import time
 
 import civis_bdd_runner as bdd
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
+TFM_ALLOWLIST = re.compile(r"^[a-z]+\d+\.\d+$")
 
 
 def run_offline_core(tfm: str) -> int:
-    env = os.environ.copy()
-    env.setdefault("DOTNET_CLI_HOME", "/tmp/dotnet-home")
+    if not TFM_ALLOWLIST.fullmatch(tfm):
+        print(json.dumps({"soak_result": "SOAK-FAIL", "mode": "offline-core", "reason": "invalid-tfm", "tfm": tfm}))
+        return 2
+
+    dotnet_home = tempfile.mkdtemp(prefix="wsii-dotnet-home-")
+    try:
+        os.chmod(dotnet_home, 0o700)
+        env = os.environ.copy()
+        env["DOTNET_CLI_HOME"] = dotnet_home
+        result = _run_offline_core_process(tfm, env)
+    finally:
+        shutil.rmtree(dotnet_home, ignore_errors=True)
+    return result
+
+
+def _run_offline_core_process(tfm: str, env: dict[str, str]) -> int:
     env.setdefault("DOTNET_SKIP_FIRST_TIME_EXPERIENCE", "1")
     env.setdefault("GIT_CONFIG_GLOBAL", "/dev/null")
 
