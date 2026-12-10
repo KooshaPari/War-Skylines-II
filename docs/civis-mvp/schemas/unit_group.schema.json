@@ -1,0 +1,135 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://phenotype.local/schemas/civis-mvp/unit_group.schema.json",
+  "title": "CivisUnitGroup",
+  "description": "Standing on-map Air, Sea, or Land combat force with physical HomeSite basing, integer bp status, and conserved LOD sub-entities.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "unit_id",
+    "polity_id",
+    "domain",
+    "unit_class",
+    "archetype_id",
+    "home_site_id",
+    "world_position",
+    "health_bp",
+    "morale_bp",
+    "ammo_bp",
+    "supply_bp",
+    "order",
+    "sub_entity_count",
+    "active_sub_entities",
+    "embarked_unit_id"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "unit_id": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "polity_id": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "domain": {
+      "type": "string",
+      "enum": ["Land", "Sea", "Air"]
+    },
+    "unit_class": {
+      "type": "string",
+      "enum": [
+        "Infantry",
+        "Armor",
+        "Artillery",
+        "PatrolCraft",
+        "Frigate",
+        "Carrier",
+        "LandingCraft",
+        "Fighter",
+        "CAS",
+        "SEAD",
+        "Bomber",
+        "Recon"
+      ]
+    },
+    "archetype_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Declarative content-pack unit archetype ID (DINOForge pattern, AC-26)."
+    },
+    "home_site_id": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Physical BaseSite (or Carrier unit/site anchor) used for RTB, repair, and physical rearm."
+    },
+    "world_position": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["x", "y", "z"],
+      "properties": {
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "z": { "type": "number" }
+      }
+    },
+    "health_bp": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10000
+    },
+    "morale_bp": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10000,
+      "description": "Below 2000 breaks and triggers automatic RTB (never despawns)."
+    },
+    "ammo_bp": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10000
+    },
+    "supply_bp": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10000
+    },
+    "order": {
+      "type": "string",
+      "enum": [
+        "Hold",
+        "Patrol",
+        "AttackMove",
+        "CaptureSite",
+        "EscortConvoy",
+        "Bombard",
+        "AmphibiousAssault",
+        "CAP",
+        "CAS",
+        "SEAD",
+        "Strike",
+        "Recon",
+        "RTB"
+      ]
+    },
+    "sub_entity_count": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 24
+    },
+    "active_sub_entities": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 24
+    },
+    "embarked_unit_id": {
+      "type": ["integer", "null"],
+      "minimum": 1,
+      "description": "Carried Domain.Land UnitId for LandingCraft/APC transports."
+    }
+  }
+}

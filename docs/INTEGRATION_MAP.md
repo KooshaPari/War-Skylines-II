@@ -1,6 +1,6 @@
 # Integration map: P1-H binding to Cities: Skylines II
 
-Status: verified against the installed game on KOOSHAPARI-DESK, 2026-11-25. Every row below was
+Status: verified against the installed game on Windows desk host, 2026-11-25. Every row below was
 observed, not assumed. Re-verify if a game update replaces `Game.dll`.
 
 ## 1. Runtime target is present
@@ -133,3 +133,31 @@ resolved directory and log path so the log proves which branch ran.
 - **Licensing.** No decompiled code or derived assets are copied into this repository.
 - **Game-version drift.** `TargetFramework v4.8` and the `IMod` shape were read from this install;
   a future patch can move them, and `verify-assembly.ps1` is the tripwire that will notice.
+
+## 8. Deployed topology after 0.2.0
+
+Two entries, not three. The vendor binary is never rebuilt from the 0.1.1.47 archive, because that
+archive does not contain `WarSkylinesII.GroundIntegration` at all while the shipped 0.1.1.50 binary
+does, so a source build from it silently deletes the ground-invasion layer.
+
+| Entry | Role | Identity |
+| --- | --- | --- |
+| `Mods\.WarSkylinesII` (or `Mods\WarSkylinesII`) | vendor binary, untouched | sha256 `a4c89aac...` |
+| `Mods\.WsiiP1H` | the only maintained entry: P1H probe systems plus the structural guard | `WsiiP1H.dll`, manifest 0.2.0 |
+
+`Mods\WsiiGuard` is superseded by the guard compiled into the companion (`src/Wsii.P1H/StructuralGuard.cs`)
+and is retained in `src/Wsii.Guard/` only as historical reference.
+
+Two behaviours in the companion exist because of measured failures, not preference:
+
+- `StructuralGuard` chooses `Harmony.Patch` by reflection at runtime. Compiling against the 2.3-era
+  `0Harmony` and running against a different loaded build produced `MissingMethodException` and zero
+  patches. 2.3.3 exposes the five-parameter overload; 2.10.x adds a six-parameter one with
+  `ilmanipulator`.
+- Patch installation retries on `AppDomain.AssemblyLoad` for `WarSkylinesII` and `Game`. A guard that
+  ran before the 50 MB vendor assembly was loaded resolved only 2 of 4 targets and still looked
+  healthy.
+
+`scripts\verify-mods.ps1` is the gate: it asserts the vendor sha, asserts `GroundInvasionSystem` is
+still present in the deployed binary, requires four-of-four guard coverage, compares the fixture
+result to the offline suite, and fails on crash markers.

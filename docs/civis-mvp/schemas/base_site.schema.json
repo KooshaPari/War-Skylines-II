@@ -1,0 +1,139 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://phenotype.local/schemas/civis-mvp/base_site.schema.json",
+  "title": "CivisBaseSite",
+  "description": "Physical on-map HQ, Auxiliary Base, FOB, Port, NavalBase, Airfield, SupplyDepot, Fort, or RaiderCamp.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "site_id",
+    "name",
+    "site_type",
+    "owner_polity_id",
+    "tile_coord",
+    "world_position",
+    "health_bp",
+    "max_health",
+    "supply_level_bp",
+    "capture_progress_bp",
+    "capturing_polity_id",
+    "garrison_cap",
+    "prefab_id",
+    "inventory_lots"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "site_id": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "site_type": {
+      "type": "string",
+      "enum": [
+        "MainHQ",
+        "AuxBase",
+        "FOB",
+        "Port",
+        "NavalBase",
+        "Airfield",
+        "SupplyDepot",
+        "Fort",
+        "RaiderCamp"
+      ]
+    },
+    "owner_polity_id": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "tile_coord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["x", "y"],
+      "properties": {
+        "x": { "type": "integer", "minimum": 0 },
+        "y": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "world_position": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["x", "y", "z"],
+      "properties": {
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "z": { "type": "number" }
+      }
+    },
+    "health_bp": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10000
+    },
+    "max_health": {
+      "type": "integer",
+      "minimum": 100
+    },
+    "supply_level_bp": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10000,
+      "description": "Physical supply saturation in bps; 0 halts unit rearming and spawns."
+    },
+    "capture_progress_bp": {
+      "type": "integer",
+      "minimum": -10000,
+      "maximum": 10000
+    },
+    "capturing_polity_id": {
+      "type": ["integer", "null"],
+      "minimum": 0
+    },
+    "garrison_cap": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 64
+    },
+    "prefab_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Stable CS2 / Find It prefab identifier with built-in fallback."
+    },
+    "inventory_lots": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["lot_id", "good_id", "quantity", "unit_cost_minor", "receipt_tick"],
+        "properties": {
+          "lot_id": { "type": "string", "minLength": 1 },
+          "good_id": {
+            "type": "string",
+            "enum": [
+              "food",
+              "fuel",
+              "medicine",
+              "construction_materials",
+              "electrical_parts",
+              "industrial_goods",
+              "small_arms_ammo",
+              "heavy_ordnance",
+              "air_munitions"
+            ]
+          },
+          "quantity": { "type": "integer", "minimum": 0 },
+          "unit_cost_minor": { "type": "integer", "minimum": 0 },
+          "receipt_tick": { "type": "integer", "minimum": 0 }
+        }
+      }
+    }
+  }
+}

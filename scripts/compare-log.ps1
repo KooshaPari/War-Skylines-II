@@ -1,7 +1,7 @@
 # Cross-checks the in-game admission log against the offline contract run.
 # The offline verdicts come from the same fixture the mod replays; the game verdicts come from p1h.log.
 param(
-    [string]$Log = (Join-Path $env:USERPROFILE 'AppData\LocalLow\Colossal Order\Cities Skylines II\Mods\WsiiP1H\p1h.log'),
+    [string]$Log = (Join-Path $env:USERPROFILE 'AppData\LocalLow\Colossal Order\Cities Skylines II\Mods\.WsiiP1H\p1h.log'),
     [string]$Project = (Join-Path $PSScriptRoot '..\tests\Wsii.P1H.Semantics')
 )
 
@@ -24,11 +24,16 @@ foreach ($line in (Get-Content $Log)) {
 }
 if ($ingame.Count -eq 0) { Write-Output 'FAIL no-ingame-verdicts'; exit 1 }
 
-Write-Output ('offline=' + $offline.Count + ' ingame=' + $ingame.Count)
+Write-Output ('offline=' + $offline.Count + ' ingame-total=' + $ingame.Count + ' ingame-latest-run=' + [Math]::Min($ingame.Count, $offline.Count))
+
+# The log accumulates one block of admissions per game load, so compare only the newest block.
+if ($ingame.Count -gt $offline.Count) {
+    $ingame = @($ingame | Select-Object -Last $offline.Count)
+}
 
 $failures = 0
 if ($offline.Count -ne $ingame.Count) {
-    Write-Output ('FAIL count-mismatch offline=' + $offline.Count + ' ingame=' + $ingame.Count)
+    Write-Output ('FAIL count-mismatch offline=' + $offline.Count + ' latest-run=' + $ingame.Count)
     $failures++
 }
 

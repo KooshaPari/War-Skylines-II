@@ -25,7 +25,7 @@ function Expect([string]$name, [int]$expected, [int]$actual) {
 
 # Fault 1: stale install. Copy the good deployment, then alter one shipped file only.
 $modsRoot = Join-Path $scratch 'Mods'
-$dest = Join-Path $modsRoot 'WsiiP1H'
+$dest = Join-Path $modsRoot '.WsiiP1H'
 New-Item -ItemType Directory -Path $dest -Force | Out-Null
 New-Item -ItemType Directory -Path (Join-Path $dest 'fixtures') -Force | Out-Null
 Copy-Item (Join-Path $root 'artifacts\Release\WsiiP1H.dll') $dest -Force

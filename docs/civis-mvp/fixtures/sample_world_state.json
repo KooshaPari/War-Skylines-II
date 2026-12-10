@@ -1,0 +1,470 @@
+{
+  "fixture_id": "civis_mvp_canonical_world_v1",
+  "city_id": "civitas.p1:city/metropolis_under_strain",
+  "polities": [
+    {
+      "schema_version": 1,
+      "polity_id": 0,
+      "name": "Metropolis Republic (Player)",
+      "polity_type": "Player",
+      "hq_site_id": 100,
+      "treasury_minor": 150000000,
+      "aggression_bp": 2500,
+      "legitimacy_milli": 840,
+      "unrest_milli": 120,
+      "cohesion_milli": 810,
+      "color_hex": "#2B6CB0",
+      "flags": {
+        "ai_enabled": false,
+        "infinite_supply": false,
+        "diplomacy_locked": false,
+        "invulnerable": false,
+        "trade_enabled": true
+      },
+      "culture_seed": 20261121,
+      "owned_tiles": [
+        { "x": 11, "y": 11 },
+        { "x": 11, "y": 12 },
+        { "x": 12, "y": 11 },
+        { "x": 10, "y": 12 }
+      ]
+    },
+    {
+      "schema_version": 1,
+      "polity_id": 1,
+      "name": "Barony of Vane",
+      "polity_type": "Lord",
+      "hq_site_id": 200,
+      "treasury_minor": 85000000,
+      "aggression_bp": 3000,
+      "legitimacy_milli": 780,
+      "unrest_milli": 150,
+      "cohesion_milli": 760,
+      "color_hex": "#2F855A",
+      "flags": {
+        "ai_enabled": true,
+        "infinite_supply": false,
+        "diplomacy_locked": false,
+        "invulnerable": false,
+        "trade_enabled": true
+      },
+      "culture_seed": 20261122,
+      "owned_tiles": [
+        { "x": 4, "y": 4 },
+        { "x": 5, "y": 4 }
+      ]
+    },
+    {
+      "schema_version": 1,
+      "polity_id": 3,
+      "name": "Ironhand Dominion",
+      "polity_type": "Lord",
+      "hq_site_id": 300,
+      "treasury_minor": 92000000,
+      "aggression_bp": 7500,
+      "legitimacy_milli": 640,
+      "unrest_milli": 320,
+      "cohesion_milli": 690,
+      "color_hex": "#C53030",
+      "flags": {
+        "ai_enabled": true,
+        "infinite_supply": false,
+        "diplomacy_locked": false,
+        "invulnerable": false,
+        "trade_enabled": true
+      },
+      "culture_seed": 20261199,
+      "owned_tiles": [
+        { "x": 2, "y": 18 },
+        { "x": 5, "y": 15 },
+        { "x": 3, "y": 17 }
+      ]
+    },
+    {
+      "schema_version": 1,
+      "polity_id": 99,
+      "name": "Ashwood Raiders",
+      "polity_type": "Raider",
+      "hq_site_id": 900,
+      "treasury_minor": 450000,
+      "aggression_bp": 9000,
+      "legitimacy_milli": 200,
+      "unrest_milli": 600,
+      "cohesion_milli": 450,
+      "color_hex": "#744210",
+      "flags": {
+        "ai_enabled": true,
+        "infinite_supply": false,
+        "diplomacy_locked": false,
+        "invulnerable": false,
+        "trade_enabled": false
+      },
+      "culture_seed": 990001,
+      "owned_tiles": [
+        { "x": 8, "y": 8 }
+      ]
+    }
+  ],
+  "base_sites": [
+    {
+      "schema_version": 1,
+      "site_id": 100,
+      "name": "Metropolis Central HQ",
+      "site_type": "MainHQ",
+      "owner_polity_id": 0,
+      "tile_coord": { "x": 11, "y": 11 },
+      "world_position": { "x": 0.0, "y": 24.5, "z": 0.0 },
+      "health_bp": 10000,
+      "max_health": 25000,
+      "supply_level_bp": 9500,
+      "capture_progress_bp": 10000,
+      "capturing_polity_id": null,
+      "garrison_cap": 16,
+      "prefab_id": "cs2:CityHall01",
+      "inventory_lots": [
+        {
+          "lot_id": "lot-p0-food-01",
+          "good_id": "food",
+          "quantity": 500,
+          "unit_cost_minor": 1200,
+          "receipt_tick": 0
+        },
+        {
+          "lot_id": "lot-p0-ammo-01",
+          "good_id": "small_arms_ammo",
+          "quantity": 300,
+          "unit_cost_minor": 2500,
+          "receipt_tick": 0
+        }
+      ]
+    },
+    {
+      "schema_version": 1,
+      "site_id": 101,
+      "name": "Westbay Auxiliary Coastal Base",
+      "site_type": "AuxBase",
+      "owner_polity_id": 0,
+      "tile_coord": { "x": 10, "y": 12 },
+      "world_position": { "x": -620.0, "y": 12.0, "z": 620.0 },
+      "health_bp": 10000,
+      "max_health": 10000,
+      "supply_level_bp": 8800,
+      "capture_progress_bp": 10000,
+      "capturing_polity_id": null,
+      "garrison_cap": 8,
+      "prefab_id": "cs2:Harbor01",
+      "inventory_lots": [
+        {
+          "lot_id": "lot-p0-fuel-01",
+          "good_id": "fuel",
+          "quantity": 200,
+          "unit_cost_minor": 1800,
+          "receipt_tick": 0
+        }
+      ]
+    },
+    {
+      "schema_version": 1,
+      "site_id": 102,
+      "name": "Metropolis Airfield Alpha",
+      "site_type": "Airfield",
+      "owner_polity_id": 0,
+      "tile_coord": { "x": 12, "y": 11 },
+      "world_position": { "x": 640.0, "y": 28.0, "z": 10.0 },
+      "health_bp": 10000,
+      "max_health": 12000,
+      "supply_level_bp": 10000,
+      "capture_progress_bp": 10000,
+      "capturing_polity_id": null,
+      "garrison_cap": 6,
+      "prefab_id": "cs2:Airport01",
+      "inventory_lots": [
+        {
+          "lot_id": "lot-p0-air-01",
+          "good_id": "air_munitions",
+          "quantity": 120,
+          "unit_cost_minor": 8000,
+          "receipt_tick": 0
+        }
+      ]
+    },
+    {
+      "schema_version": 1,
+      "site_id": 200,
+      "name": "Vane Manor HQ",
+      "site_type": "MainHQ",
+      "owner_polity_id": 1,
+      "tile_coord": { "x": 4, "y": 4 },
+      "world_position": { "x": -4350.0, "y": 32.0, "z": -4350.0 },
+      "health_bp": 10000,
+      "max_health": 20000,
+      "supply_level_bp": 9000,
+      "capture_progress_bp": 10000,
+      "capturing_polity_id": null,
+      "garrison_cap": 12,
+      "prefab_id": "cs2:IndustrialManufacturing01",
+      "inventory_lots": [
+        {
+          "lot_id": "lot-p1-ind-01",
+          "good_id": "industrial_goods",
+          "quantity": 400,
+          "unit_cost_minor": 3000,
+          "receipt_tick": 0
+        }
+      ]
+    },
+    {
+      "schema_version": 1,
+      "site_id": 300,
+      "name": "Ironhand Citadel",
+      "site_type": "MainHQ",
+      "owner_polity_id": 3,
+      "tile_coord": { "x": 2, "y": 18 },
+      "world_position": { "x": -5600.0, "y": 40.0, "z": 4350.0 },
+      "health_bp": 10000,
+      "max_health": 22000,
+      "supply_level_bp": 8500,
+      "capture_progress_bp": 10000,
+      "capturing_polity_id": null,
+      "garrison_cap": 14,
+      "prefab_id": "cs2:IndustrialWarehouse01",
+      "inventory_lots": [
+        {
+          "lot_id": "lot-p3-ord-01",
+          "good_id": "heavy_ordnance",
+          "quantity": 250,
+          "unit_cost_minor": 5000,
+          "receipt_tick": 0
+        }
+      ]
+    },
+    {
+      "schema_version": 1,
+      "site_id": 301,
+      "name": "Ironhand Forward FOB",
+      "site_type": "FOB",
+      "owner_polity_id": 3,
+      "tile_coord": { "x": 5, "y": 15 },
+      "world_position": { "x": -3730.0, "y": 29.0, "z": 2480.0 },
+      "health_bp": 9200,
+      "max_health": 8000,
+      "supply_level_bp": 8000,
+      "capture_progress_bp": 10000,
+      "capturing_polity_id": null,
+      "garrison_cap": 6,
+      "prefab_id": "civis:FobCompound01",
+      "inventory_lots": []
+    },
+    {
+      "schema_version": 1,
+      "site_id": 302,
+      "name": "Ironhand Deepwater Naval Base",
+      "site_type": "NavalBase",
+      "owner_polity_id": 3,
+      "tile_coord": { "x": 3, "y": 17 },
+      "world_position": { "x": -4980.0, "y": 0.0, "z": 3730.0 },
+      "health_bp": 10000,
+      "max_health": 11000,
+      "supply_level_bp": 8400,
+      "capture_progress_bp": 10000,
+      "capturing_polity_id": null,
+      "garrison_cap": 6,
+      "prefab_id": "cs2:CargoHarbor01",
+      "inventory_lots": []
+    },
+    {
+      "schema_version": 1,
+      "site_id": 900,
+      "name": "Ashwood Forest Raider Camp",
+      "site_type": "RaiderCamp",
+      "owner_polity_id": 99,
+      "tile_coord": { "x": 8, "y": 8 },
+      "world_position": { "x": -1860.0, "y": 35.0, "z": -1860.0 },
+      "health_bp": 10000,
+      "max_health": 2500,
+      "supply_level_bp": 5000,
+      "capture_progress_bp": 10000,
+      "capturing_polity_id": null,
+      "garrison_cap": 3,
+      "prefab_id": "civis:RaiderCamp01",
+      "inventory_lots": []
+    }
+  ],
+  "diplomatic_relations": [
+    {
+      "schema_version": 1,
+      "polity_lo": 0,
+      "polity_hi": 1,
+      "diplomatic_state": "Cooperative",
+      "standing": 120,
+      "border_tension_milli": 40,
+      "last_updated_tick": 12,
+      "active_casus_belli": null,
+      "active_war_goal": null,
+      "treaties": [
+        {
+          "treaty_id": 1001,
+          "treaty_type": "Trade",
+          "status": "Active",
+          "signed_tick": 4,
+          "expiration_tick": null,
+          "terms": {
+            "trade_ratio_lo_bp": 5000,
+            "trade_ratio_hi_bp": 5000,
+            "tribute_minor_per_cycle": 0,
+            "military_access": false,
+            "airspace_access": true,
+            "mutual_defense": false
+          }
+        }
+      ]
+    },
+    {
+      "schema_version": 1,
+      "polity_lo": 0,
+      "polity_hi": 3,
+      "diplomatic_state": "ActiveConflict",
+      "standing": -650,
+      "border_tension_milli": 880,
+      "last_updated_tick": 12,
+      "active_casus_belli": "TerritorialDispute",
+      "active_war_goal": {
+        "goal_type": "AnnexTile",
+        "initiator_polity_id": 0,
+        "target_site_id": 301,
+        "warscore_bp": 2400
+      },
+      "treaties": []
+    },
+    {
+      "schema_version": 1,
+      "polity_lo": 0,
+      "polity_hi": 99,
+      "diplomatic_state": "ActiveConflict",
+      "standing": -600,
+      "border_tension_milli": 500,
+      "last_updated_tick": 0,
+      "active_casus_belli": "RetaliationStrike",
+      "active_war_goal": {
+        "goal_type": "ClearRaiders",
+        "initiator_polity_id": 0,
+        "target_site_id": 900,
+        "warscore_bp": 0
+      },
+      "treaties": []
+    }
+  ],
+  "unit_groups": [
+    {
+      "schema_version": 1,
+      "unit_id": 5001,
+      "polity_id": 0,
+      "domain": "Land",
+      "unit_class": "Infantry",
+      "archetype_id": "civis.land.infantry_platoon_v1",
+      "home_site_id": 101,
+      "world_position": { "x": -600.0, "y": 12.2, "z": 615.0 },
+      "health_bp": 10000,
+      "morale_bp": 9400,
+      "ammo_bp": 10000,
+      "supply_bp": 9500,
+      "order": "Hold",
+      "sub_entity_count": 8,
+      "active_sub_entities": 8,
+      "embarked_unit_id": null
+    },
+    {
+      "schema_version": 1,
+      "unit_id": 5002,
+      "polity_id": 0,
+      "domain": "Air",
+      "unit_class": "CAS",
+      "archetype_id": "civis.air.cas_wing_v1",
+      "home_site_id": 102,
+      "world_position": { "x": 640.0, "y": 28.0, "z": 10.0 },
+      "health_bp": 10000,
+      "morale_bp": 10000,
+      "ammo_bp": 10000,
+      "supply_bp": 10000,
+      "order": "Hold",
+      "sub_entity_count": 2,
+      "active_sub_entities": 2,
+      "embarked_unit_id": null
+    },
+    {
+      "schema_version": 1,
+      "unit_id": 5003,
+      "polity_id": 3,
+      "domain": "Land",
+      "unit_class": "Infantry",
+      "archetype_id": "civis.land.naval_infantry_v1",
+      "home_site_id": 302,
+      "world_position": { "x": -4950.0, "y": 0.0, "z": 3700.0 },
+      "health_bp": 10000,
+      "morale_bp": 8800,
+      "ammo_bp": 10000,
+      "supply_bp": 9000,
+      "order": "AmphibiousAssault",
+      "sub_entity_count": 8,
+      "active_sub_entities": 8,
+      "embarked_unit_id": null
+    },
+    {
+      "schema_version": 1,
+      "unit_id": 5004,
+      "polity_id": 3,
+      "domain": "Sea",
+      "unit_class": "LandingCraft",
+      "archetype_id": "civis.sea.lcu_transport_v1",
+      "home_site_id": 302,
+      "world_position": { "x": -4950.0, "y": 0.0, "z": 3700.0 },
+      "health_bp": 10000,
+      "morale_bp": 9000,
+      "ammo_bp": 10000,
+      "supply_bp": 9200,
+      "order": "AmphibiousAssault",
+      "sub_entity_count": 1,
+      "active_sub_entities": 1,
+      "embarked_unit_id": 5003
+    }
+  ],
+  "commands": [
+    {
+      "schema": "civitas.p1.command",
+      "version": 1,
+      "city_id": "civitas.p1:city/metropolis_under_strain",
+      "command_id": "cmd-god-whisper-001",
+      "actor": {
+        "kind": "god",
+        "id": "sandbox_toolbar"
+      },
+      "expected_revision": 0,
+      "requested_tick": 12,
+      "type": "god.whisper_of_war",
+      "payload": {
+        "source_polity_id": 1,
+        "target_polity_id": 3,
+        "war_goal_type": "AnnexTile"
+      }
+    },
+    {
+      "schema": "civitas.p1.command",
+      "version": 1,
+      "city_id": "civitas.p1:city/metropolis_under_strain",
+      "command_id": "cmd-player-peace-002",
+      "actor": {
+        "kind": "player",
+        "id": "mayor_0"
+      },
+      "expected_revision": 1,
+      "requested_tick": 15,
+      "type": "diplomacy.negotiate_peace",
+      "payload": {
+        "source_polity_id": 0,
+        "target_polity_id": 3,
+        "site_id": 301,
+        "war_goal_type": "AnnexTile"
+      }
+    }
+  ]
+}
