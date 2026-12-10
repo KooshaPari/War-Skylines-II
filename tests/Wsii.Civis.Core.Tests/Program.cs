@@ -15,6 +15,7 @@ namespace Wsii.Civis.Core.Tests
             TestCommandLedgerIdempotency();
             TestWorldStateCoexistenceWhisperPeaceRebellionAndBreach();
             TestKeyedSerializationRoundTripAndStrictMode();
+            TestSlice1TileGridCultureAndEmergentDiplomacy();
 
             Console.WriteLine("PASS Wsii.Civis.Core.Tests checks=" + _checks);
             return 0;
@@ -360,6 +361,216 @@ namespace Wsii.Civis.Core.Tests
                     driftStream.ResetForRead();
                     var lenientBlock = KeyedBlockReader.ReadFrom(driftStream);
                     Assert(lenientBlock.GetInt64("treasury", 77) == 77, "Lenient mode falls back safely on drifted tag");
+                }
+            }
+            finally
+            {
+                KeyedCodec.StrictTagMismatch = prevStrict;
+            }
+        }
+
+        private static void TestSlice1TileGridCultureAndEmergentDiplomacy()
+        {
+            // 1. Dynamic TileGrid: vanilla 14,336m vs MapExt2 57,344m (4x4)
+            var vanillaGrid = new TileGrid(14336f, 23);
+            var extGrid = new TileGrid(57344f, 46);
+            Assert(Math.Abs(vanillaGrid.TileSizeMeters - (14336f / 23f)) < 0.01f, "Vanilla TileSizeMeters matches 14336/23");
+            Assert(Math.Abs(extGrid.TileSizeMeters - (57344f / 46f)) < 0.01f, "MapExt2 TileSizeMeters scales dynamically");
+
+            var centerTile = new TileCoord(11, 11);
+            var worldPos = vanillaGrid.TileToWorldCenter(centerTile);
+            Assert(vanillaGrid.WorldToTile(worldPos).Equals(centerTile), "WorldToTile(TileToWorldCenter) round-trips");
+            Assert(TileGrid.AreAdjacent(new TileCoord(4, 4), new TileCoord(5, 4)), "Orthogonal tiles adjacent");
+            Assert(!TileGrid.AreAdjacent(new TileCoord(4, 4), new TileCoord(5, 5)), "Diagonal tiles not orthogonal-adjacent");
+
+            int adjCount = TileGrid.CountBorderAdjacencies(
+                new[] { new TileCoord(4, 4) },
+                new[] { new TileCoord(5, 4), new TileCoord(4, 5) });
+            Assert(adjCount == 2, "CountBorderAdjacencies counts 2 shared orthogonal edges");
+
+            // 2. Civis N2 CultureProfile (integer RMS distance + peace bias)
+            Assert(CultureProfile.CulturalDistanceMilli(42, 42) == 0, "Identical culture seed has 0 distance");
+            int dist12 = CultureProfile.CulturalDistanceMilli(20261121u, 20261199u);
+            int bias12 = CultureProfile.CulturePeaceBias(20261121u, 20261199u);
+            Assert(dist12 > 0 && dist12 <= 1000, "Distinct seeds have positive bounded cultural distance");
+            Assert(bias12 >= 0 && bias12 <= 3000, "CulturePeaceBias bounded in [0..3000]");
+
+            // 3. @slice-1 Neutral Coexistence soak (10+ days untouched, zero waves/war)
+            var world = new CivisWorldState { WorldSizeMeters = 57344f, GridDimension = 46 };
+            world.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "s1-lord-1",
+                Type = "god.spawn_polity",
+                ExpectedRevision = world.Commands.Revision,
+                SourcePolityId = 1,
+                Name = "Baroness Vane",
+                PolityType = PolityType.Lord,
+                TileX = 4,
+                TileY = 4
+            });
+            world.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "s1-lord-2",
+                Type = "god.spawn_polity",
+                ExpectedRevision = world.Commands.Revision,
+                SourcePolityId = 2,
+                Name = "Archduke Kael",
+                PolityType = PolityType.Lord,
+                TileX = 18,
+                TileY = 18
+            });
+
+            for (int day = 0; day < 12; day++)
+            {
+                world.CurrentTick += 24;
+                DiplomacyEngine.AdvanceDay(world, world.GetTileGrid());
+            }
+
+            Assert(world.GetOrCreateRelation(0, 1).State == DiplomaticState.Cooperative && world.GetOrCreateRelation(0, 1).Standing == 0,
+                "Player-Lord 1 remains Cooperative standing 0 after 12-day soak");
+            Assert(world.GetOrCreateRelation(0, 2).State == DiplomaticState.Cooperative && world.GetOrCreateRelation(0, 2).Standing == 0,
+                "Player-Lord 2 remains Cooperative standing 0 after 12-day soak");
+            Assert(world.GetOrCreateRelation(1, 2).State == DiplomaticState.Cooperative,
+                "Lord-vs-Lord starts and stays Cooperative when distant");
+
+            // 4. 4-Signal Emergent Diplomacy: Trade boosts standing, Tribute posts double-entry, Border forts escalate unless OpenBorders
+            world.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "s1-trade-0-1",
+                Type = "diplomacy.propose_treaty",
+                ExpectedRevision = world.Commands.Revision,
+                RequestedTick = world.CurrentTick,
+                SourcePolityId = 0,
+                TargetPolityId = 1,
+                TreatyType = TreatyType.Trade
+            });
+
+            // Add timed Tribute treaty on (0,1) expiring in 2 days
+            var rel01 = world.GetOrCreateRelation(0, 1);
+            rel01.Treaties.Add(new TreatyRecord
+            {
+                TreatyId = 9001,
+                Type = TreatyType.Tribute,
+                Status = TreatyStatus.Active,
+                SignedTick = world.CurrentTick,
+                ExpirationTick = world.CurrentTick + 48,
+                TributeMinorPerCycle = 10000
+            });
+
+            long p0Before = world.Polities[0].TreasuryMinor;
+            long p1Before = world.Polities[1].TreasuryMinor;
+            world.CurrentTick += 24;
+            var day1 = DiplomacyEngine.AdvanceDay(world, world.GetTileGrid());
+            Assert(day1.TributeTransfers == 1, "Tribute transfer executed once");
+            Assert(world.Polities[0].TreasuryMinor == p0Before + 10000 && world.Polities[1].TreasuryMinor == p1Before - 10000,
+                "Tribute updates both treasuries cleanly");
+            Assert(rel01.Standing > 0, "Active Trade treaty increases standing");
+
+            world.CurrentTick += 24;
+            var day2 = DiplomacyEngine.AdvanceDay(world, world.GetTileGrid());
+            Assert(day2.TreatiesExpired >= 1 && rel01.Treaties[1].Status == TreatyStatus.Expired,
+                "Timed treaty expires at ExpirationTick");
+
+            // Border friction from adjacent Fort escalates (1,2) until OpenBorders cools it
+            world.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "s1-fort-1",
+                Type = "god.place_base_site",
+                ExpectedRevision = world.Commands.Revision,
+                RequestedTick = world.CurrentTick,
+                SourcePolityId = 1,
+                SiteId = 410,
+                SiteType = SiteType.Fort,
+                TileX = 17,
+                TileY = 18
+            });
+            for (int d = 0; d < 8; d++)
+            {
+                world.CurrentTick += 24;
+                DiplomacyEngine.AdvanceDay(world, world.GetTileGrid());
+            }
+
+            var rel12 = world.GetOrCreateRelation(1, 2);
+            Assert(rel12.BorderTensionMilli >= 500 && rel12.State == DiplomaticState.Strained,
+                "Border Fort next to neighbor escalates relation to Strained");
+
+            // OpenBorders treaty cools border tension cleanly
+            world.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "s1-openborders-1-2",
+                Type = "diplomacy.propose_treaty",
+                ExpectedRevision = world.Commands.Revision,
+                RequestedTick = world.CurrentTick,
+                SourcePolityId = 1,
+                TargetPolityId = 2,
+                TreatyType = TreatyType.OpenBorders
+            });
+            int tensionBeforeOpenBorders = rel12.BorderTensionMilli;
+            world.CurrentTick += 24;
+            DiplomacyEngine.AdvanceDay(world, world.GetTileGrid());
+            Assert(rel12.BorderTensionMilli < tensionBeforeOpenBorders, "OpenBorders reduces border tension");
+
+            // Shared enemy boosts standing between Player (0) and Lord (1)
+            world.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "s1-raider-3",
+                Type = "god.spawn_polity",
+                ExpectedRevision = world.Commands.Revision,
+                RequestedTick = world.CurrentTick,
+                SourcePolityId = 3,
+                Name = "Forest Raiders",
+                PolityType = PolityType.Raider,
+                TileX = 6,
+                TileY = 4
+            });
+            int standingBeforeSharedEnemy = rel01.Standing;
+            world.CurrentTick += 24;
+            DiplomacyEngine.AdvanceDay(world, world.GetTileGrid());
+            Assert(rel01.Standing > standingBeforeSharedEnemy, "Shared Raider enemy + Trade boosts standing");
+
+            // 5. WarGoal AnnexTile + ClearRaiders + MapExt2 KeyedCodec persistence
+            world.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "s1-kael-fob",
+                Type = "god.place_base_site",
+                ExpectedRevision = world.Commands.Revision,
+                RequestedTick = world.CurrentTick,
+                SourcePolityId = 2,
+                SiteId = 420,
+                SiteType = SiteType.AuxBase,
+                TileX = 15,
+                TileY = 15
+            });
+            world.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "s1-annex-peace",
+                Type = "diplomacy.negotiate_peace",
+                ExpectedRevision = world.Commands.Revision,
+                RequestedTick = world.CurrentTick,
+                SourcePolityId = 0,
+                TargetPolityId = 2,
+                SiteId = 420,
+                WarGoalType = WarGoalType.AnnexTile
+            });
+            Assert(world.Sites[420].OwnerPolityId == 0 && world.Polities[0].OwnedTiles.Contains(new TileCoord(15, 15)),
+                "AnnexTile peace transfers AuxBase and tile permanently to Player");
+
+            int standingLord1BeforeRaiderClear = rel01.Standing;
+            DiplomacyEngine.ResolveWarGoalAndSignPeace(world, 0, 3, WarGoalType.ClearRaiders, world.Polities[3].HqSiteId);
+            Assert(rel01.Standing == standingLord1BeforeRaiderClear + 100, "Clearing RaiderCamp grants +100 standing to nearby Neutral Lord");
+
+            bool prevStrict = KeyedCodec.StrictTagMismatch;
+            try
+            {
+                KeyedCodec.StrictTagMismatch = true;
+                string before = world.ComputeStateChecksum();
+                using (var ms = new MemoryKeyedStream())
+                {
+                    world.Save(ms);
+                    ms.ResetForRead();
+                    CivisWorldState loaded = CivisWorldState.Load(ms);
+                    Assert(loaded.WorldSizeMeters == 57344f && loaded.GridDimension == 46, "MapExt2 grid metadata persisted");
+                    Assert(string.Equals(before, loaded.ComputeStateChecksum(), StringComparison.Ordinal), "Slice 1 state checksum matches across save/load");
                 }
             }
             finally

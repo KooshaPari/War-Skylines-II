@@ -1,0 +1,28 @@
+{
+  "name": "wsii-civis-ui",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=20.10.0"
+  },
+  "scripts": {
+    "check:coherent": "node scripts/check-coherent-ui.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "build": "webpack --mode production",
+    "build:dev": "webpack --mode development"
+  },
+  "dependencies": {
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "18.0.26",
+    "@types/react-dom": "18.0.9",
+    "css-loader": "6.7.2",
+    "mini-css-extract-plugin": "2.9.2",
+    "ts-loader": "9.5.1",
+    "typescript": "5.7.3",
+    "webpack": "5.97.1",
+    "webpack-cli": "5.1.4"
+  }
+}

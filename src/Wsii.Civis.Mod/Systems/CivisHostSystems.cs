@@ -1,6 +1,10 @@
+using System;
 using System.Collections.Concurrent;
+using System.Reflection;
 using Game;
+using Game.Simulation;
 using Wsii.Civis.Core;
+using Wsii.Civis.Mod.Components;
 
 namespace Wsii.Civis.Mod.Systems
 {
@@ -16,6 +20,8 @@ namespace Wsii.Civis.Mod.Systems
         {
             base.OnCreate();
             State = new CivisWorldState();
+            CivisPersistenceBridge.ActiveState = State;
+            SyncDynamicWorldSize();
             Mod.Log.Info("CivisSimulationSystem created checksum=" + State.ComputeStateChecksum());
         }
 
@@ -24,9 +30,43 @@ namespace Wsii.Civis.Mod.Systems
             SimulationTicks++;
             State.CurrentTick = SimulationTicks;
 
+            if (SimulationTicks % 24 == 0)
+            {
+                DiplomacyEngine.AdvanceDay(State, State.GetTileGrid());
+            }
+
             if (SimulationTicks % 256 == 0)
             {
                 Mod.Log.Info("heartbeat phase=GameSimulation ticks=" + SimulationTicks);
+            }
+        }
+
+        internal void SyncDynamicWorldSize()
+        {
+            try
+            {
+                TerrainSystem terrain = World.GetExistingSystemManaged<TerrainSystem>();
+                if (terrain != null)
+                {
+                    PropertyInfo prop = typeof(TerrainSystem).GetProperty("worldSize", BindingFlags.Public | BindingFlags.Instance);
+                    FieldInfo field = prop == null ? typeof(TerrainSystem).GetField("worldSize", BindingFlags.Public | BindingFlags.Instance) : null;
+                    object raw = prop != null ? prop.GetValue(terrain) : (field != null ? field.GetValue(terrain) : null);
+                    if (raw != null)
+                    {
+                        PropertyInfo xProp = raw.GetType().GetProperty("x");
+                        FieldInfo xField = xProp == null ? raw.GetType().GetField("x") : null;
+                        object xVal = xProp != null ? xProp.GetValue(raw) : (xField != null ? xField.GetValue(raw) : raw);
+                        float meters = Convert.ToSingle(xVal);
+                        if (meters > 100f)
+                        {
+                            State.WorldSizeMeters = meters;
+                        }
+                    }
+                }
+            }
+            catch (Exception)
+            {
+                // Keep default 14336m when TerrainSystem is unavailable.
             }
         }
 
@@ -35,6 +75,7 @@ namespace Wsii.Civis.Mod.Systems
             if (restored != null)
             {
                 State = restored;
+                CivisPersistenceBridge.ActiveState = restored;
                 SimulationTicks = restored.CurrentTick;
             }
         }
@@ -93,10 +134,19 @@ namespace Wsii.Civis.Mod.Systems
 
         protected override void OnUpdate()
         {
-            if (_simSystem != null && _simSystem.State != null)
+            if (_simSystem != null)
             {
-                _simSystem.State.EnsurePlayerPolitySeeded();
-                _simSystem.State.Ledger.AssertInvariants();
+                if (CivisPersistenceBridge.ActiveState != null && !ReferenceEquals(CivisPersistenceBridge.ActiveState, _simSystem.State))
+                {
+                    _simSystem.ReplaceState(CivisPersistenceBridge.ActiveState);
+                }
+
+                if (_simSystem.State != null)
+                {
+                    _simSystem.State.EnsurePlayerPolitySeeded();
+                    _simSystem.State.Ledger.AssertInvariants();
+                    _simSystem.SyncDynamicWorldSize();
+                }
             }
         }
     }
