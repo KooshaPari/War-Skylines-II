@@ -1,0 +1,7 @@
+{
+  "name": "eslint-plugin-chrome49",
+  "version": "0.1.0",
+  "private": true,
+  "main": "index.js",
+  "description": "Local ESLint plugin enforcing the 45 Coherent GT Chrome-49 rules for Wsii.Civis.UI"
+}

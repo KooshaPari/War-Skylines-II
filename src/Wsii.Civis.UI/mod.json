@@ -1,0 +1,14 @@
+{
+  "id": "WsiiCivisUI",
+  "author": "KooshaPari",
+  "version": "0.1.0",
+  "dependencies": ["WsiiCivis"],
+  "ui": {
+    "components": [
+      {
+        "id": "WsiiCivisGodToolbar",
+        "path": "main.js"
+      }
+    ]
+  }
+}
