@@ -15,6 +15,7 @@ namespace Wsii.Civis.Core
         public const int MoraleBreakThresholdBp = 2000;
         public const int MaxFieldsPerBlock = 4096;
         public const int MaxBufferElements = 100000;
+        public const float VanillaWorldSizeMeters = 14336f;
     }
 
     public static class ContractMath

@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using Game;
+using Unity.Mathematics;
 using Wsii.Civis.Core;
 
 namespace Wsii.Civis.Mod.Systems
@@ -93,10 +94,48 @@ namespace Wsii.Civis.Mod.Systems
 
         protected override void OnUpdate()
         {
-            if (_simSystem != null && _simSystem.State != null)
+            if (_simSystem == null || _simSystem.State == null)
             {
-                _simSystem.State.EnsurePlayerPolitySeeded();
-                _simSystem.State.Ledger.AssertInvariants();
+                return;
+            }
+
+            _simSystem.State.EnsurePlayerPolitySeeded();
+            _simSystem.State.Ledger.AssertInvariants();
+
+            var terrain = World.GetOrCreateSystemManaged<TerrainSystem>();
+            var grid = WorldGrid.FromTerrain(new GameTerrainWorldSize(terrain.worldSize));
+            var findings = PostLoadValidation.Validate(_simSystem.State, grid);
+            foreach (var finding in findings)
+            {
+                if (finding.Error)
+                {
+                    Mod.Log.Error("Civis post-load " + finding.Code + ": " + finding.Message);
+                }
+            }
+        }
+
+        private sealed class GameTerrainWorldSize : ITerrainWorldSize
+        {
+            private readonly float2 _worldSize;
+
+            public GameTerrainWorldSize(float2 worldSize)
+            {
+                _worldSize = worldSize;
+            }
+
+            public int Width { get { return GridAxis(_worldSize.x); } }
+            public int Height { get { return GridAxis(_worldSize.y); } }
+
+            private static int GridAxis(float worldExtent)
+            {
+                if (float.IsNaN(worldExtent) || float.IsInfinity(worldExtent) || worldExtent <= 0f)
+                {
+                    return 0;
+                }
+
+                float tiles = worldExtent /
+                    (CivisConstants.VanillaWorldSizeMeters / (float)WorldGrid.DefaultWidth);
+                return System.Math.Max(1, (int)System.Math.Round(tiles));
             }
         }
     }

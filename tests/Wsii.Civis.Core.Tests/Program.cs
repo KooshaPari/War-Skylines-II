@@ -15,6 +15,7 @@ namespace Wsii.Civis.Core.Tests
             TestCommandLedgerIdempotency();
             TestWorldStateCoexistenceWhisperPeaceRebellionAndBreach();
             TestKeyedSerializationRoundTripAndStrictMode();
+            TestCoreEcsComponentsAndValidation();
 
             Console.WriteLine("PASS Wsii.Civis.Core.Tests checks=" + _checks);
             return 0;
@@ -366,6 +367,78 @@ namespace Wsii.Civis.Core.Tests
             {
                 KeyedCodec.StrictTagMismatch = prevStrict;
             }
+        }
+        private static void TestCoreEcsComponentsAndValidation()
+        {
+            var large = WorldGrid.FromTerrain(new StubTerrainSize(41, 37));
+            var small = new WorldGrid(23, 23);
+            Assert(small.Width == 23 && small.Height == 23 && small.TileCount == 529, "Default sized grid");
+            Assert(large.Width == 41 && large.Height == 37 && large.TileCount == 1517, "Dynamic terrain-sized grid");
+            AssertThrows<ArgumentException>(() => _ = new WorldGrid(0, 10), "WorldGrid rejects zero dimension");
+            Assert(small.Contains(new TileCoord(22, 22)) && !small.Contains(new TileCoord(23, 22)), "Grid Contains bounds");
+            Assert(small.IndexOf(new TileCoord(3, 4)) == 4 * 23 + 3, "Grid IndexOf row-major");
+            Assert(small.CoordOf(4 * 23 + 3).Equals(new TileCoord(3, 4)), "Grid CoordOf inverse");
+            Assert(small.Clamp(new TileCoord(-4, 999)).Equals(new TileCoord(0, 22)), "Grid Clamp");
+
+            var world = new CivisWorldState();
+            world.Polities[0].OwnedTiles.Add(new TileCoord(2, 2));
+            world.Polities[0].OwnedTiles.Add(new TileCoord(40, 36));
+            uint hq = world.NextSiteId;
+            world.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "ecs-hq",
+                Type = "god.place_base_site",
+                ExpectedRevision = world.Commands.Revision,
+                SourcePolityId = 0,
+                SiteId = hq,
+                SiteType = SiteType.MainHQ,
+                Name = "HQ",
+                TileX = 2,
+                TileY = 2
+            });
+            world.Polities[0].HqSiteId = hq;
+
+            var p = PolityData.FromState(world.Polities[0]);
+            Assert(p.PolityId == 0 && p.HqSiteEntity == hq && p.ColorRgba == 0x2B6CB0, "PolityData projects state");
+            p.LegitimacyMilli = 777;
+            p.ApplyTo(world.Polities[0]);
+            Assert(world.Polities[0].LegitimacyMilli == 777, "PolityData ApplyTo writes back");
+            Assert(ColorHex.FromRgba(p.ColorRgba) == "#2B6CB0", "ColorHex round trip");
+            Assert(ColorHex.ToRgba("#GGGGGG") == 0, "Malformed color returns zero");
+
+            var s = BaseSiteData.FromState(world.Sites[hq]);
+            Assert(s.SiteId == hq && s.OwnerPolityId == 0 && s.TileCoord.Equals(new TileCoord(2, 2)), "BaseSiteData projects state");
+            Assert(s.GarrisonCap == 8, "BaseSiteData garrison cap from state");
+
+            var before = KeyedSerializer.WorldChecksum(world);
+            var after = KeyedSerializer.StrictRoundTripChecksum(world);
+            Assert(KeyedSerializer.ChecksumsMatch(before, after), "KeyedSerializer strict round trip preserves checksum");
+            Assert(!KeyedCodec.StrictTagMismatch && KeyedCodec.AllowUnknownKeys, "StrictRoundTrip restores flags");
+
+            var ok = PostLoadValidation.Validate(world, large);
+            Assert(!PostLoadValidation.HasErrors(ok), "Valid large-coordinate world passes under large grid");
+
+            var bad = PostLoadValidation.Validate(world, new WorldGrid(10, 10));
+            Assert(PostLoadValidation.HasErrors(bad), "Tile outside smaller grid flagged as error");
+
+            var orphanWorld = new CivisWorldState();
+            uint orphanUnit = orphanWorld.NextUnitId;
+            orphanWorld.Units[orphanUnit] = new UnitGroupState
+            {
+                UnitId = orphanUnit,
+                PolityId = 999,
+                HomeSiteId = 999
+            };
+            var orphanFindings = PostLoadValidation.Validate(orphanWorld, small);
+            Assert(PostLoadValidation.HasErrors(orphanFindings), "Orphaned unit references flagged as errors");
+            AssertThrows<ArgumentNullException>(() => PostLoadValidation.Validate(null, small), "Null world rejected");
+        }
+
+        private sealed class StubTerrainSize : ITerrainWorldSize
+        {
+            public StubTerrainSize(int width, int height) { Width = width; Height = height; }
+            public int Width { get; }
+            public int Height { get; }
         }
     }
 }
