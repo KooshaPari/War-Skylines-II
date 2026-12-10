@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using Wsii.Civis.Core;
 
@@ -18,6 +19,10 @@ namespace Wsii.Civis.Core.Tests
             TestTreatyBpsWarscoreCadenceAndPersistence();
             TestKeyedSerializationRoundTripAndStrictMode();
             TestCoreEcsComponentsAndValidation();
+            TestEconomyLedgerAndMoneyPort();
+            TestFifoInventorySpoilageAndReconciliation();
+            TestConvoyDispatchHoldRerouteAndSettlement();
+            TestBudgetApplyUpkeepBridge();
 
             Console.WriteLine("PASS Wsii.Civis.Core.Tests checks=" + _checks);
             return 0;
@@ -603,6 +608,160 @@ namespace Wsii.Civis.Core.Tests
             var orphanFindings = PostLoadValidation.Validate(orphanWorld, small);
             Assert(PostLoadValidation.HasErrors(orphanFindings), "Orphaned unit references flagged as errors");
             AssertThrows<ArgumentNullException>(() => PostLoadValidation.Validate(null, small), "Null world rejected");
+        }
+
+        private static void TestEconomyLedgerAndMoneyPort()
+        {
+            Assert(CivisMoney.MinorPerCredit == 100 && CivisMoney.BasisPoints == 10000, "p1r money constants");
+            Assert(CivisMoney.ToMinor(123) == 12300, "credits to minor units");
+            Assert(CivisMoney.FormatCredits(-12345) == "-123.45", "format credits");
+            Assert(CivisMoney.ApplyBp(10001, 2500) == 2500, "bp floor matches p1r integer rounding");
+            Assert(CivisMoney.CeilBp(10001, 2500) == 2501, "bp ceil matches p1r rounding");
+
+            var ledger = new CivisLedger();
+            ledger.PostMany(new[]
+            {
+                new Posting("p", "cash", "opening_equity", 100000, "init", 0),
+                new Posting("p", "escrow", "cash", 12500, "escrow", 1),
+                new Posting("p", "cash", "cash", 0, "noop", 1)
+            });
+            Assert(ledger.Balance("p", "cash") == 87500 && ledger.Balance("p", "escrow") == 12500, "PostMany sequential balances");
+            Assert(ledger.CheckBalanced().Count == 0, "CheckBalanced empty for valid owner");
+            Assert(ledger.Snapshot()["p"]["cash"] == 87500, "Snapshot detaches balances");
+            AssertThrows<LedgerException>(() => ledger.PostMany(new[]
+            {
+                new Posting("p", "cash", "revenue", -1)
+            }), "negative posting rejected");
+            AssertThrows<LedgerException>(() => ledger.PostMany(new[]
+            {
+                new Posting("p", "unknown_account", "cash", 1)
+            }), "unknown posting account rejected");
+        }
+
+        private static void TestFifoInventorySpoilageAndReconciliation()
+        {
+            var goods = new CivisGoodsCatalog();
+            Assert(goods.Get("food").MassKg == 100 && goods.Get("fuel").StorageClass == "fuel", "default goods catalog");
+            Assert(CivisStorageClass.SlotFamily("construction") == "dry", "storage class slot family");
+
+            var store = new CivisStore(goods);
+            store.Add("seller", "seller", "depot", "food", 10, 200, 1);
+            store.Add("seller", "seller", "depot", "food", 5, 300, 2);
+            Assert(store.Available("food", "seller", "depot") == 15, "inventory available quantity");
+            var consume = store.Consume("food", 12, "seller", "depot");
+            Assert(consume.CostMinor == 10 * 200 + 2 * 300, "FIFO consumes earliest lots first");
+            Assert(store.Available("food", "seller", "depot") == 3, "FIFO leaves later lot");
+            AssertThrows<InventoryException>(() => store.Consume("food", 100, "seller", "depot"), "shortfall rejected");
+            Assert(store.Available("food", "seller", "depot") == 3, "shortfall does not mutate lots");
+
+            var cap = new CivisLocationCapacity(5000).SetSlot("dry", 1000);
+            Assert(store.CanAccept(cap, "depot", "food", 6, out _), "capacity accepts within limits");
+            Assert(!store.CanAccept(cap, "depot", "food", 8, out string reason) && reason.Length > 0, "slot capacity rejects overflow");
+
+            var medicine = store.Add("seller", "seller", "depot", "medicine", 100, 2000, 1);
+            for (int i = 0; i < 4; i++) store.AdvanceSpoilage(i, new Dictionary<string, bool> { { "depot", false } });
+            Assert(medicine.Quantity < 100, "cold-chain spoilage applies after grace ticks");
+
+            var ledger = new CivisLedger();
+            ledger.Post("seller", "inventory", "opening_equity", store.ValueMinor("seller"), "stock", 0);
+            Assert(store.ReconcileInventory(ledger).Count == 0, "ledger inventory reconciles with lots");
+            ledger.Post("seller", "cash", "inventory", 100, "drift", 0);
+            Assert(store.ReconcileInventory(ledger).Count == 1, "inventory drift reported");
+        }
+
+        private static void TestConvoyDispatchHoldRerouteAndSettlement()
+        {
+            var network = new CivisConvoyNetwork(new[]
+            {
+                new CivisRouteEdge { Id = "a-b", A = "a", B = "b", TravelTicks = 2, HeavySlots = 1, LightSlots = 1 },
+                new CivisRouteEdge { Id = "b-c", A = "b", B = "c", TravelTicks = 2, HeavySlots = 1, LightSlots = 1 },
+                new CivisRouteEdge { Id = "a-d", A = "a", B = "d", TravelTicks = 3, HeavySlots = 1, LightSlots = 1 },
+                new CivisRouteEdge { Id = "d-c", A = "d", B = "c", TravelTicks = 3, HeavySlots = 1, LightSlots = 1 }
+            });
+            IReadOnlyList<string> route = network.Route("a", "c", ConvoyVehicleClass.Light,
+                new HashSet<string>(StringComparer.Ordinal), ConvoyDomain.Land);
+            Assert(route.Count == 2 && route[0] == "a-b" && route[1] == "b-c", "shortest deterministic route");
+            AssertThrows<ConvoyException>(() => network.Route("a", "c", ConvoyVehicleClass.Light,
+                new HashSet<string> { "a-b", "a-d" }, ConvoyDomain.Land), "no route with all edges closed");
+
+            var goods = new CivisGoodsCatalog();
+            var store = new CivisStore(goods);
+            var ledger = new CivisLedger();
+            ledger.Post("seller", "inventory", "opening_equity", 2000, "stock", 0);
+            ledger.Post("buyer", "cash", "opening_equity", 100000, "fund", 0);
+            var lot = store.Add("seller", "seller", "depot", "food", 10, 200, 0);
+            Assert(ledger.Balance("seller", "inventory") == store.ValueMinor("seller"), "initial inventory reconciles");
+
+            var service = new CivisConvoyService(network, goods, store, ledger);
+            var vehicle = new CivisConvoyVehicle
+            {
+                Id = "veh-1", OwnerId = "buyer", VehicleClass = ConvoyVehicleClass.Light,
+                CapacityKg = 5000, Node = "a", HomeNode = "a"
+            };
+            vehicle.StorageClasses.Add("dry");
+            service.AddVehicle(vehicle);
+            service.AddDriver(new CivisConvoyDriver { Id = "drv-1", EmployerId = "buyer" });
+            var contract = service.AddContract(new CivisConvoyContract
+            {
+                Id = "ctr-1", Kind = ConvoyKind.Supply, BuyerId = "buyer", SellerId = "seller",
+                ResourceId = "food", Quantity = 10, UnitPriceMinor = 0,
+                SourceNode = "a", DestNode = "c", SourceLocationId = "depot", DestLocationId = "market"
+            });
+
+            CivisConvoy convoy = service.Dispatch(contract.Id, vehicle.Id, 10, 1,
+                new HashSet<string>(StringComparer.Ordinal), ConvoyDomain.Land);
+            Assert(convoy.State == ConvoyState.Dispatched && convoy.EscrowMinor > 0, "dispatch reserves escrow");
+            Assert(lot.Quantity == 0 && store.ValueMinor("seller") == 0, "dispatch removes physical FIFO stock");
+            Assert(store.ReconcileInventory(ledger).Count == 1, "in-transit cost stays inside ledger inventory until delivery");
+
+            var closed = new HashSet<string> { "a-b", "b-c" };
+            List<ConvoyEvent> held = service.AdvanceTick(2, closed);
+            Assert(convoy.State == ConvoyState.Held && held.Exists(e => e.Type == "held"), "closure holds convoy");
+            long ticksWhileHeld = convoy.RemainingTicks;
+            service.AdvanceTick(3, closed);
+            Assert(convoy.RemainingTicks == ticksWhileHeld, "held clock is stopped");
+
+            CivisConvoy rerouted = service.Reroute(convoy.Id, closed, 4);
+            Assert(rerouted.State == ConvoyState.Dispatched && rerouted.EdgePath[0] == "a-d", "reroute uses alternative path");
+            AssertThrows<ConvoyException>(() => service.Reroute(convoy.Id,
+                new HashSet<string> { "a-b", "b-c", "a-d", "d-c" }, 4),
+                "reroute with no alternative path emits no_route");
+
+            for (int tick = 5; tick <= 10; tick++) service.AdvanceTick(tick, null);
+            Assert(store.Available("food", "buyer", "market") == 10, "delivery adds physical stock at destination");
+            Assert(contract.DeliveredUnits == 10 && contract.InFlightUnits == 0, "contract delivery exactly once");
+            Assert(store.ReconcileInventory(ledger).Count == 0, "delivery settles FIFO cost basis across owners");
+            Assert(ledger.CheckBalanced().Count == 0, "all owners remain double-entry balanced");
+
+            for (int tick = 11; tick <= 16; tick++) service.AdvanceTick(tick, null);
+            Assert(convoy.State == ConvoyState.Returned && !vehicle.Busy, "return leg frees vehicle");
+
+            var ambush = new CivisConvoyService(network, goods, new CivisStore(goods), new CivisLedger());
+            AssertThrows<ConvoyException>(() => ambush.Interdict("missing", 0, 10000), "interdict unknown convoy rejected");
+        }
+
+        private static void TestBudgetApplyUpkeepBridge()
+        {
+            var ledger = new CivisLedger();
+            ledger.Post("polity", "cash", "opening_equity", 30000, "init", 0);
+            ledger.Post("polity", "fund/operating", "cash", 3000, "reserve", 0);
+            ledger.Post("polity", "fund/emergency", "cash", 7000, "reserve", 0);
+            var system = new CivisBudgetApplySystem(ledger);
+
+            long delta = system.ApplyUpkeep("polity", 10000, 1000, 500, 8000, 5000, 1, "tick");
+            Assert(delta == 8000 - 5000 - 1500, "upkeep delta uses integer bp floor");
+            Assert(ledger.Balance("polity", "fund/operating") == 4500, "surplus accumulates in operating fund");
+            Assert(ledger.CheckBalanced().Count == 0, "upkeep posts stay balanced");
+            Assert(CivisBudgetApplySystem.NativeServiceDeltaMinor(10000, 1000, 500, 8000, 5000) == delta,
+                "native advisory delta equals ledger delta");
+
+            long deficit = system.ApplyUpkeep("polity", 10000, 1000, 500, 0, 10000, 2, "shortfall");
+            Assert(deficit == -11500, "deficit reported negative");
+            Assert(ledger.Balance("polity", "fund/operating") == 0, "deficit draws operating fund before emergency reserve");
+            Assert(ledger.Balance("polity", "fund/emergency") == 0, "deficit draws emergency reserve second");
+            Assert(ledger.CheckBalanced().Count == 0, "deficit posts stay balanced");
+            AssertThrows<LedgerException>(() => system.ApplyUpkeep("polity", -1, 0, 0, 0, 10000, 3, "bad"),
+                "negative upkeep inputs rejected");
         }
 
         private sealed class StubTerrainSize : ITerrainWorldSize
