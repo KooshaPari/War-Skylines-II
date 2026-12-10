@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Wsii.Civis.Core
 {
-    public readonly struct WaterCell
+    public readonly struct SliceWaterCell
     {
         public readonly int X;
         public readonly int Y;
@@ -11,7 +11,7 @@ namespace Wsii.Civis.Core
         public readonly float SlopeDegrees;
         public readonly bool IsBeachhead;
 
-        public WaterCell(int x, int y, float depthMeters, float slopeDegrees, bool isBeachhead)
+        public SliceWaterCell(int x, int y, float depthMeters, float slopeDegrees, bool isBeachhead)
         {
             X = x;
             Y = y;
@@ -24,13 +24,13 @@ namespace Wsii.Civis.Core
     /// <summary>
     /// Draft-enforcing coastal & deep-water navigation grid derived from CS2 WaterSystem.
     /// </summary>
-    public sealed class WaterNavGrid
+    public sealed class SliceWaterNavGrid
     {
-        private readonly Dictionary<TileCoord, WaterCell> _cells = new Dictionary<TileCoord, WaterCell>();
+        private readonly Dictionary<TileCoord, SliceWaterCell> _cells = new Dictionary<TileCoord, SliceWaterCell>();
 
         public int GridDimension { get; }
 
-        public WaterNavGrid(int gridDimension = 23)
+        public SliceWaterNavGrid(int gridDimension = 23)
         {
             if (gridDimension <= 0)
             {
@@ -43,7 +43,7 @@ namespace Wsii.Civis.Core
         public void SetCell(int x, int y, float depthMeters, float slopeDegrees, bool isBeachhead = false)
         {
             var coord = new TileCoord(x, y);
-            _cells[coord] = new WaterCell(x, y, depthMeters, slopeDegrees, isBeachhead);
+            _cells[coord] = new SliceWaterCell(x, y, depthMeters, slopeDegrees, isBeachhead);
         }
 
         public static float GetMinDraftMeters(UnitClass unitClass)
@@ -178,7 +178,7 @@ namespace Wsii.Civis.Core
 
         public static bool DisembarkAtBeachhead(
             CivisWorldState world,
-            WaterNavGrid waterGrid,
+            SliceWaterNavGrid waterGrid,
             uint landingCraftId,
             TileCoord beachheadTile)
         {

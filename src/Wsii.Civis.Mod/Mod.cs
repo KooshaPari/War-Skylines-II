@@ -6,7 +6,6 @@ using Game.Modding;
 using Game.SceneFlow;
 using Wsii.Civis.Mod.Systems;
 using Wsii.Civis.Mod.TestBridge;
-using Wsii.Civis.Mod.UI;
 
 namespace Wsii.Civis.Mod
 {
@@ -44,16 +43,20 @@ namespace Wsii.Civis.Mod
             try
             {
                 updateSystem.UpdateAt<CivisSimulationSystem>(SystemUpdatePhase.GameSimulation);
-                updateSystem.UpdateAt<CivisConvoySystem>(SystemUpdatePhase.GameSimulation);
+                // Canonical PR-chain systems (land/air) plus main's additive convoy/naval bridges.
                 updateSystem.UpdateAt<CivisLandCombatSystem>(SystemUpdatePhase.GameSimulation);
+                updateSystem.UpdateAt<CivisAirSystem>(SystemUpdatePhase.GameSimulation);
+                updateSystem.UpdateAt<CivisConvoySystem>(SystemUpdatePhase.GameSimulation);
                 updateSystem.UpdateAt<CivisNavalSystem>(SystemUpdatePhase.GameSimulation);
+                updateSystem.UpdateAt<CivisAirbaseSystem>(SystemUpdatePhase.GameSimulation);
+                updateSystem.UpdateAt<CivisLordAiSystem>(SystemUpdatePhase.GameSimulation);
                 updateSystem.UpdateAt<CivisCommandBarrierSystem>(SystemUpdatePhase.ModificationEnd);
                 updateSystem.UpdateAt<CivisPostLoadValidationSystem>(SystemUpdatePhase.Deserialize);
                 updateSystem.UpdateAt<CivisGodToolbarUISystem>(SystemUpdatePhase.UIUpdate);
                 updateSystem.UpdateAt<CivisTestBridgeSystem>(SystemUpdatePhase.UIUpdate);
                 updateSystem.UpdateAt<CivisTestBridgeSystem>(SystemUpdatePhase.ModificationEnd);
 
-                Log.Info("OnLoad exit systems=8");
+                Log.Info("OnLoad exit systems=10");
             }
             catch (Exception ex)
             {

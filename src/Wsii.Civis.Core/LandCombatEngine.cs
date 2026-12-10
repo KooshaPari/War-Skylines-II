@@ -2,7 +2,7 @@ using System;
 
 namespace Wsii.Civis.Core
 {
-    public enum ArmorZone : byte
+    public enum SliceArmorZone : byte
     {
         Front = 0,
         Side = 1,
@@ -38,7 +38,7 @@ namespace Wsii.Civis.Core
             return ContractMath.Clamp(bonus, 0, 5000);
         }
 
-        public static int EvaluateArmorMultiplierBp(UnitClass attackerClass, UnitClass defenderClass, ArmorZone zone)
+        public static int EvaluateArmorMultiplierBp(UnitClass attackerClass, UnitClass defenderClass, SliceArmorZone zone)
         {
             if (defenderClass != UnitClass.Armor)
             {
@@ -49,31 +49,31 @@ namespace Wsii.Civis.Core
             {
                 switch (zone)
                 {
-                    case ArmorZone.Rear:
+                    case SliceArmorZone.Rear:
                         return 4500;
-                    case ArmorZone.Side:
+                    case SliceArmorZone.Side:
                         return 3000;
                     default:
                         return 1500;
                 }
             }
 
-            if (attackerClass == UnitClass.Artillery && zone == ArmorZone.Top)
+            if (attackerClass == UnitClass.Artillery && zone == SliceArmorZone.Top)
             {
                 return 13000;
             }
 
             switch (zone)
             {
-                case ArmorZone.EraFront:
+                case SliceArmorZone.EraFront:
                     return 5500;
-                case ArmorZone.Front:
+                case SliceArmorZone.Front:
                     return 7500;
-                case ArmorZone.Side:
+                case SliceArmorZone.Side:
                     return 10000;
-                case ArmorZone.Rear:
+                case SliceArmorZone.Rear:
                     return 14000;
-                case ArmorZone.Top:
+                case SliceArmorZone.Top:
                     return 12500;
                 default:
                     return CivisConstants.BasisPointsMax;
@@ -86,7 +86,7 @@ namespace Wsii.Civis.Core
             uint defenderUnitId,
             int defenderBuildingDensity = 0,
             bool defenderInFort = false,
-            ArmorZone hitZone = ArmorZone.Front)
+            SliceArmorZone hitZone = SliceArmorZone.Front)
         {
             if (world == null) throw new ArgumentNullException(nameof(world));
 

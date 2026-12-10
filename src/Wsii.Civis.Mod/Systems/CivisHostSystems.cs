@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using System.Reflection;
 using Game;
 using Game.Simulation;
+using Unity.Mathematics;
 using Wsii.Civis.Core;
 using Wsii.Civis.Mod.Components;
 
@@ -30,9 +31,10 @@ namespace Wsii.Civis.Mod.Systems
             SimulationTicks++;
             State.CurrentTick = SimulationTicks;
 
-            if (SimulationTicks % 24 == 0)
+            // WBS 2.1: run the deterministic 4-signal diplomacy cadence on its integer tick.
+            if (SimulationTicks % CivisConstants.DiplomacyCadenceTicks == 0)
             {
-                DiplomacyEngine.AdvanceDay(State, State.GetTileGrid());
+                State.RunDiplomacyCadence();
             }
 
             if (SimulationTicks % 256 == 0)
@@ -41,6 +43,8 @@ namespace Wsii.Civis.Mod.Systems
             }
         }
 
+        /// <summary>Folded in from main: sample TerrainSystem.worldSize for MapExt2-scaled maps.
+        /// Falls back to the canonical 14336m default when the game API is unavailable.</summary>
         internal void SyncDynamicWorldSize()
         {
             try
@@ -134,19 +138,55 @@ namespace Wsii.Civis.Mod.Systems
 
         protected override void OnUpdate()
         {
-            if (_simSystem != null)
+            if (_simSystem == null || _simSystem.State == null)
             {
-                if (CivisPersistenceBridge.ActiveState != null && !ReferenceEquals(CivisPersistenceBridge.ActiveState, _simSystem.State))
+                return;
+            }
+
+            if (CivisPersistenceBridge.ActiveState != null &&
+                !ReferenceEquals(CivisPersistenceBridge.ActiveState, _simSystem.State))
+            {
+                _simSystem.ReplaceState(CivisPersistenceBridge.ActiveState);
+            }
+
+            _simSystem.State.EnsurePlayerPolitySeeded();
+            _simSystem.State.Ledger.AssertInvariants();
+            _simSystem.SyncDynamicWorldSize();
+
+            var terrain = World.GetOrCreateSystemManaged<TerrainSystem>();
+            var grid = WorldGrid.FromTerrain(new GameTerrainWorldSize(terrain.worldSize));
+            var findings = PostLoadValidation.Validate(_simSystem.State, grid);
+            foreach (var finding in findings)
+            {
+                if (finding.Error)
                 {
-                    _simSystem.ReplaceState(CivisPersistenceBridge.ActiveState);
+                    Mod.Log.Error("Civis post-load " + finding.Code + ": " + finding.Message);
+                }
+            }
+        }
+
+        private sealed class GameTerrainWorldSize : ITerrainWorldSize
+        {
+            private readonly float2 _worldSize;
+
+            public GameTerrainWorldSize(float2 worldSize)
+            {
+                _worldSize = worldSize;
+            }
+
+            public int Width { get { return GridAxis(_worldSize.x); } }
+            public int Height { get { return GridAxis(_worldSize.y); } }
+
+            private static int GridAxis(float worldExtent)
+            {
+                if (float.IsNaN(worldExtent) || float.IsInfinity(worldExtent) || worldExtent <= 0f)
+                {
+                    return 0;
                 }
 
-                if (_simSystem.State != null)
-                {
-                    _simSystem.State.EnsurePlayerPolitySeeded();
-                    _simSystem.State.Ledger.AssertInvariants();
-                    _simSystem.SyncDynamicWorldSize();
-                }
+                float tiles = worldExtent /
+                    (CivisConstants.VanillaWorldSizeMeters / (float)WorldGrid.DefaultWidth);
+                return System.Math.Max(1, (int)System.Math.Round(tiles));
             }
         }
     }

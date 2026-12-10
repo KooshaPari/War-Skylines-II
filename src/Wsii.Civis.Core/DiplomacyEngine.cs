@@ -3,84 +3,6 @@ using System.Collections.Generic;
 
 namespace Wsii.Civis.Core
 {
-    public readonly struct CultureProfile
-    {
-        public readonly int Axis0;
-        public readonly int Axis1;
-        public readonly int Axis2;
-        public readonly int Axis3;
-
-        public CultureProfile(int a0, int a1, int a2, int a3)
-        {
-            Axis0 = ContractMath.Clamp(a0, 0, CivisConstants.MilliMax);
-            Axis1 = ContractMath.Clamp(a1, 0, CivisConstants.MilliMax);
-            Axis2 = ContractMath.Clamp(a2, 0, CivisConstants.MilliMax);
-            Axis3 = ContractMath.Clamp(a3, 0, CivisConstants.MilliMax);
-        }
-
-        public static CultureProfile FromSeed(uint seed)
-        {
-            uint s = seed;
-            int a0 = (int)(NextU32(ref s) % 1001u);
-            int a1 = (int)(NextU32(ref s) % 1001u);
-            int a2 = (int)(NextU32(ref s) % 1001u);
-            int a3 = (int)(NextU32(ref s) % 1001u);
-            return new CultureProfile(a0, a1, a2, a3);
-        }
-
-        /// <summary>
-        /// Integer RMS cultural distance across 4 axes in [0, 1000] (zero floats).
-        /// </summary>
-        public static int CulturalDistanceMilli(uint seedA, uint seedB)
-        {
-            if (seedA == seedB)
-            {
-                return 0;
-            }
-
-            var a = FromSeed(seedA);
-            var b = FromSeed(seedB);
-            long d0 = a.Axis0 - b.Axis0;
-            long d1 = a.Axis1 - b.Axis1;
-            long d2 = a.Axis2 - b.Axis2;
-            long d3 = a.Axis3 - b.Axis3;
-            long meanSq = (d0 * d0 + d1 * d1 + d2 * d2 + d3 * d3) / 4L;
-            return ContractMath.Clamp((int)IntegerSqrt(meanSq), 0, CivisConstants.MilliMax);
-        }
-
-        /// <summary>
-        /// Peace threshold bonus in [0, 3000] matching Civis N2_CULTURE_DIPLOMACY_SPEC.
-        /// </summary>
-        public static int CulturePeaceBias(uint seedA, uint seedB)
-        {
-            int dist = CulturalDistanceMilli(seedA, seedB);
-            return ((CivisConstants.MilliMax - dist) * 3000) / CivisConstants.MilliMax;
-        }
-
-        private static uint NextU32(ref uint state)
-        {
-            state ^= state << 13;
-            state ^= state >> 17;
-            state ^= state << 5;
-            if (state == 0) state = 0x9E3779B9u;
-            return state;
-        }
-
-        private static long IntegerSqrt(long n)
-        {
-            if (n <= 0) return 0;
-            long x = n;
-            long y = (x + 1) >> 1;
-            while (y < x)
-            {
-                x = y;
-                y = (x + n / x) >> 1;
-            }
-
-            return x;
-        }
-    }
-
     public sealed class DiplomacyTickSummary
     {
         public int RelationsEvaluated;
@@ -205,7 +127,7 @@ namespace Wsii.Civis.Core
                 }
 
                 // Signal 4: N2 Cultural distance peace bias softens tension escalation
-                int peaceBias = CultureProfile.CulturePeaceBias(pLo.CultureSeed, pHi.CultureSeed);
+                int peaceBias = DiplomacySignals.PeaceThresholdBiasBp(CultureProfile.FromSeed(pLo.CultureSeed).DistanceMilliTo(CultureProfile.FromSeed(pHi.CultureSeed)));
                 int tensionThreshold = 700 + (peaceBias / 15); // 700..900 milli
 
                 rel.BorderTensionMilli = ContractMath.Clamp(rel.BorderTensionMilli + tensionDelta, 0, CivisConstants.MilliMax);
@@ -300,6 +222,7 @@ namespace Wsii.Civis.Core
             rel.ActiveCasusBelli = CasusBelli.None;
             rel.ActiveWarGoal = WarGoalType.None;
             rel.WarGoalTargetSiteId = 0;
+            rel.WarGoalInitiatorPolityId = uint.MaxValue;
             rel.LastUpdatedTick = world.CurrentTick;
 
             rel.Treaties.Add(new TreatyRecord

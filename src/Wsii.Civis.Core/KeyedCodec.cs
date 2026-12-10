@@ -43,6 +43,7 @@ namespace Wsii.Civis.Core
     public static class KeyedCodec
     {
         private static readonly AsyncLocal<bool> StrictFlag = new AsyncLocal<bool>();
+        private static readonly AsyncLocal<bool> UnknownKeysStrictFlag = new AsyncLocal<bool>();
 
         /// <summary>
         /// Production mode = false (skips unknown keys or drifted tags cleanly);
@@ -52,6 +53,21 @@ namespace Wsii.Civis.Core
         {
             get { return StrictFlag.Value; }
             set { StrictFlag.Value = value; }
+        }
+
+        /// <summary>
+        /// Production mode skips unknown keys; unit-test mode rejects them so save drift is loud.
+        /// </summary>
+        public static bool StrictUnknownKeys
+        {
+            get { return UnknownKeysStrictFlag.Value; }
+            set { UnknownKeysStrictFlag.Value = value; }
+        }
+
+        public static bool AllowUnknownKeys
+        {
+            get { return !StrictUnknownKeys; }
+            set { StrictUnknownKeys = !value; }
         }
 
         public static void SkipValue(IKeyedReader reader, KeyedTypeTag tag)
@@ -202,7 +218,7 @@ namespace Wsii.Civis.Core
             return block;
         }
 
-        private static object ReadValue(IKeyedReader reader, KeyedTypeTag tag)
+        internal static object ReadValue(IKeyedReader reader, KeyedTypeTag tag)
         {
             switch (tag)
             {
@@ -251,10 +267,84 @@ namespace Wsii.Civis.Core
         public float GetFloat32(string key, float fallback = 0f) => TryGetFloat32(key, out float v) ? v : fallback;
         public string GetString(string key, string fallback = "") => TryGetString(key, out string v) ? v : fallback;
 
+        public bool Contains(string key)
+        {
+            return _values.ContainsKey(key);
+        }
+
+        public KeyedTypeTag GetTag(string key)
+        {
+            return _tags.TryGetValue(key, out KeyedTypeTag tag) ? tag : KeyedTypeTag.Block;
+        }
+
+        public bool TryReadValue(string key, out object value)
+        {
+            if (!_values.TryGetValue(key, out value))
+            {
+                if (!KeyedCodec.AllowUnknownKeys)
+                {
+                    throw new InvalidDataException("Unknown keyed field '" + key + "'.");
+                }
+
+                return false;
+            }
+
+            return true;
+        }
+
+        public void FlushTo(IKeyedWriter writer)
+        {
+            writer.Write(_values.Count);
+            foreach (var entry in _values)
+            {
+                writer.Write(entry.Key);
+                writer.Write((byte)_tags[entry.Key]);
+                WriteValue(writer, _tags[entry.Key], entry.Value);
+            }
+        }
+
+        private static void WriteValue(IKeyedWriter writer, KeyedTypeTag tag, object value)
+        {
+            switch (tag)
+            {
+                case KeyedTypeTag.Bool:
+                    writer.Write((bool)value);
+                    break;
+                case KeyedTypeTag.Byte:
+                    writer.Write((byte)value);
+                    break;
+                case KeyedTypeTag.Int32:
+                    writer.Write((int)value);
+                    break;
+                case KeyedTypeTag.UInt32:
+                    writer.Write((uint)value);
+                    break;
+                case KeyedTypeTag.Int64:
+                    writer.Write((long)value);
+                    break;
+                case KeyedTypeTag.Float32:
+                    writer.Write((float)value);
+                    break;
+                case KeyedTypeTag.String:
+                    writer.Write((string)value);
+                    break;
+                case KeyedTypeTag.Block:
+                    ((KeyedBlockReader)value).FlushTo(writer);
+                    break;
+                default:
+                    throw new InvalidDataException("Unknown KeyedTypeTag: " + (byte)tag);
+            }
+        }
+
         private bool TryGetTyped<T>(string key, KeyedTypeTag expectedTag, out T value)
         {
             if (!_tags.TryGetValue(key, out KeyedTypeTag actualTag))
             {
+                if (!KeyedCodec.AllowUnknownKeys)
+                {
+                    throw new InvalidDataException("Unknown keyed field '" + key + "'.");
+                }
+
                 value = default(T);
                 return false;
             }

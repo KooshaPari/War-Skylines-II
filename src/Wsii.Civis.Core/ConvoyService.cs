@@ -13,7 +13,7 @@ namespace Wsii.Civis.Core
         public bool IsClosed;
     }
 
-    public enum ConvoyKind : byte
+    public enum SliceConvoyKind : byte
     {
         Supply = 0,
         Trade = 1
@@ -31,10 +31,10 @@ namespace Wsii.Civis.Core
         Cancelled = 7
     }
 
-    public sealed class ConvoyState
+    public sealed class SliceConvoyState
     {
         public uint ConvoyId;
-        public ConvoyKind Kind;
+        public SliceConvoyKind Kind;
         public uint OwnerPolityId;
         public uint CounterpartyPolityId;
         public uint OriginSiteId;
@@ -240,7 +240,7 @@ namespace Wsii.Civis.Core
                  + (2L * totalTicks * DriverWageMinorPerTick);
         }
 
-        public static ConvoyState DispatchSupplyConvoy(
+        public static SliceConvoyState DispatchSupplyConvoy(
             CivisWorldState world,
             uint polityId,
             uint originSiteId,
@@ -295,10 +295,10 @@ namespace Wsii.Civis.Core
             origin.SupplyLevelBp = world.Inventory.ComputeSiteSupplyLevelBp(originSiteId);
 
             var firstEdge = world.Routes.Edges[path[0]];
-            var convoy = new ConvoyState
+            var convoy = new SliceConvoyState
             {
                 ConvoyId = convoyId,
-                Kind = ConvoyKind.Supply,
+                Kind = SliceConvoyKind.Supply,
                 OwnerPolityId = polityId,
                 CounterpartyPolityId = polityId,
                 OriginSiteId = originSiteId,
@@ -318,7 +318,7 @@ namespace Wsii.Civis.Core
             return convoy;
         }
 
-        public static ConvoyState DispatchTradeConvoy(
+        public static SliceConvoyState DispatchTradeConvoy(
             CivisWorldState world,
             uint sellerPolityId,
             uint buyerPolityId,
@@ -387,10 +387,10 @@ namespace Wsii.Civis.Core
             origin.SupplyLevelBp = world.Inventory.ComputeSiteSupplyLevelBp(originSiteId);
 
             var firstEdge = world.Routes.Edges[path[0]];
-            var convoy = new ConvoyState
+            var convoy = new SliceConvoyState
             {
                 ConvoyId = convoyId,
-                Kind = ConvoyKind.Trade,
+                Kind = SliceConvoyKind.Trade,
                 OwnerPolityId = sellerPolityId,
                 CounterpartyPolityId = buyerPolityId,
                 OriginSiteId = originSiteId,
@@ -482,7 +482,7 @@ namespace Wsii.Civis.Core
             }
 
             long newEscrow = QuoteEscrowMinor(newPath.Count, newTicks);
-            uint payerId = convoy.Kind == ConvoyKind.Trade ? convoy.CounterpartyPolityId : convoy.OwnerPolityId;
+            uint payerId = convoy.Kind == SliceConvoyKind.Trade ? convoy.CounterpartyPolityId : convoy.OwnerPolityId;
             string payerKey = "polity:" + payerId;
 
             if (newEscrow > convoy.EscrowMinor)
@@ -533,7 +533,7 @@ namespace Wsii.Civis.Core
                 world.Ledger.Post(cargoOwnerKey, "expense", "inventory", lostCargoValue, "interdicted:" + convoyId, world.CurrentTick);
             }
 
-            uint payerId = convoy.Kind == ConvoyKind.Trade ? convoy.CounterpartyPolityId : convoy.OwnerPolityId;
+            uint payerId = convoy.Kind == SliceConvoyKind.Trade ? convoy.CounterpartyPolityId : convoy.OwnerPolityId;
             string payerKey = "polity:" + payerId;
             if (convoy.EscrowMinor > 0 && world.Ledger.Balance(payerKey, "escrow") >= convoy.EscrowMinor)
             {
@@ -594,12 +594,12 @@ namespace Wsii.Civis.Core
             return site.SupplyLevelBp > 0;
         }
 
-        private static void SettleArrival(CivisWorldState world, ConvoyState convoy)
+        private static void SettleArrival(CivisWorldState world, SliceConvoyState convoy)
         {
             string custodyId = "custody/convoy:" + convoy.ConvoyId;
             string destCustodian = "site:" + convoy.DestSiteId;
 
-            if (convoy.Kind == ConvoyKind.Supply)
+            if (convoy.Kind == SliceConvoyKind.Supply)
             {
                 string ownerKey = "polity:" + convoy.OwnerPolityId;
                 world.Inventory.TransferCustodyLots(custodyId, ownerKey, destCustodian, convoy.DestSiteId);
@@ -623,7 +623,7 @@ namespace Wsii.Civis.Core
             {
                 string sellerKey = "polity:" + convoy.OwnerPolityId;
                 string buyerKey = "polity:" + convoy.CounterpartyPolityId;
-                var spec = CivisInventoryStore.GetGoodSpec(convoy.GoodId);
+                var spec = CivisStoreSliceAdapters.GetGoodSpec(convoy.GoodId);
                 long saleTotal = (long)convoy.Quantity * spec.BasePriceMinor;
 
                 // Measure COGS from seller transit custody lots before transferring
@@ -633,7 +633,7 @@ namespace Wsii.Civis.Core
                     var lot = world.Inventory.Lots[i];
                     if (string.Equals(lot.CustodianId, custodyId, StringComparison.Ordinal))
                     {
-                        cogs = checked(cogs + lot.TotalValueMinor);
+                        cogs = checked(cogs + lot.ValueMinor);
                     }
                 }
 

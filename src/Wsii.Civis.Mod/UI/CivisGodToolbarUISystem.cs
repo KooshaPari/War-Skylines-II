@@ -25,11 +25,13 @@ namespace Wsii.Civis.Mod.UI
         private ValueBinding<string> _godToolbarStateBinding;
         private ValueBinding<bool> _findItAvailableBinding;
         private ValueBinding<string> _prefabCatalogBinding;
+        private ValueBinding<string> _supplyOverlayBinding;
 
         private string _lastWorldSummary = string.Empty;
         private string _lastPolities = string.Empty;
         private string _lastRelations = string.Empty;
         private string _lastToolbarState = string.Empty;
+        private string _lastSupplyOverlay = string.Empty;
         private double _lastUpdateTime = -1.0;
 
         private CivisSimulationSystem _simSystem;
@@ -51,6 +53,7 @@ namespace Wsii.Civis.Mod.UI
             AddBinding(_godToolbarStateBinding = new ValueBinding<string>(CivisBindingNames.Group, CivisBindingNames.GodToolbarState, "{}"));
             AddBinding(_findItAvailableBinding = new ValueBinding<bool>(CivisBindingNames.Group, CivisBindingNames.FindItAvailable, _findItBridge.IsAvailable));
             AddBinding(_prefabCatalogBinding = new ValueBinding<string>(CivisBindingNames.Group, CivisBindingNames.PrefabCatalog, BuildCatalogJson()));
+            AddBinding(_supplyOverlayBinding = new ValueBinding<string>(CivisBindingNames.Group, CivisBindingNames.SupplyOverlay, "{}"));
 
             AddBinding(new TriggerBinding<string>(CivisBindingNames.Group, CivisBindingNames.SpawnPolity, j => EnqueueFromJson("god.spawn_polity", j)));
             AddBinding(new TriggerBinding<string>(CivisBindingNames.Group, CivisBindingNames.PlaceBaseSite, j => EnqueueFromJson("god.place_base_site", j)));
@@ -106,6 +109,13 @@ namespace Wsii.Civis.Mod.UI
             {
                 _lastToolbarState = toolbarState;
                 _godToolbarStateBinding.Update(toolbarState);
+            }
+
+            string supplyOverlay = world.BuildSupplyOverlayJson();
+            if (!string.Equals(supplyOverlay, _lastSupplyOverlay, StringComparison.Ordinal))
+            {
+                _lastSupplyOverlay = supplyOverlay;
+                _supplyOverlayBinding.Update(supplyOverlay);
             }
         }
 

@@ -1,430 +1,555 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 
 namespace Wsii.Civis.Core
 {
-    public enum StorageClass : byte
+    /// <summary>
+    /// Mirrors p1r/inventory.py constants. All arithmetic is integer-only.
+    /// </summary>
+    public static class CivisInventoryRules
     {
-        Dry = 0,
-        Fuel = 1,
-        Cold = 2,
-        Controlled = 3,
-        Ordnance = 4
-    }
-
-    public sealed class GoodSpec
-    {
-        public readonly string GoodId;
-        public readonly int UnitMassKg;
-        public readonly long BasePriceMinor;
-        public readonly StorageClass StorageClass;
-        public readonly bool ColdChain;
-        public readonly int ExpiryTicks;
-
-        public GoodSpec(
-            string goodId,
-            int unitMassKg,
-            long basePriceMinor,
-            StorageClass storageClass,
-            bool coldChain,
-            int expiryTicks)
-        {
-            GoodId = goodId;
-            UnitMassKg = unitMassKg;
-            BasePriceMinor = basePriceMinor;
-            StorageClass = storageClass;
-            ColdChain = coldChain;
-            ExpiryTicks = expiryTicks;
-        }
-    }
-
-    public sealed class InventoryLot
-    {
-        public string LotId = string.Empty;
-        public string OwnerId = string.Empty;
-        public string CustodianId = string.Empty;
-        public uint SiteId;
-        public string GoodId = string.Empty;
-        public int Quantity;
-        public long UnitCostMinor;
-        public long ReceiptTick;
-        public int AgeTicks;
-        public int WarmAgeTicks;
-
-        public long TotalValueMinor => (long)Quantity * UnitCostMinor;
+        public const int FoodExpiryTicks = 168;
+        public const int FoodLossBp = 500;
+        public const int ColdGraceTicks = 2;
+        public const int ColdLossBp = 1000;
+        public const int BasisPoints = 10000;
     }
 
     /// <summary>
-    /// Physical FIFO lot inventory ported from p1r/p1r/inventory.py.
-    /// Zero floats; enforces (ReceiptTick, LotId) FIFO order, atomic shortfall rollback,
-    /// cold-chain/food spoilage synced to CivisLedger, and keyed persistence.
+    /// FIFO lot ported from p1r.inventory.Lot. Receipt tick then stable lot id define
+    /// consumption order; reservations are excluded from available stock.
     /// </summary>
-    public sealed class CivisInventoryStore
+    public sealed class CivisLot
     {
-        private static readonly Dictionary<string, GoodSpec> Catalog =
-            new Dictionary<string, GoodSpec>(StringComparer.Ordinal)
-            {
-                { "food", new GoodSpec("food", 1, 1200, StorageClass.Dry, false, 168) },
-                { "fuel", new GoodSpec("fuel", 1, 1800, StorageClass.Fuel, false, 0) },
-                { "medicine", new GoodSpec("medicine", 1, 4500, StorageClass.Cold, true, 0) },
-                { "construction_materials", new GoodSpec("construction_materials", 5, 1500, StorageClass.Dry, false, 0) },
-                { "electrical_parts", new GoodSpec("electrical_parts", 2, 3600, StorageClass.Controlled, false, 0) },
-                { "industrial_goods", new GoodSpec("industrial_goods", 3, 3000, StorageClass.Dry, false, 0) },
-                { "small_arms_ammo", new GoodSpec("small_arms_ammo", 1, 2500, StorageClass.Ordnance, false, 0) },
-                { "heavy_ordnance", new GoodSpec("heavy_ordnance", 4, 5000, StorageClass.Ordnance, false, 0) },
-                { "air_munitions", new GoodSpec("air_munitions", 5, 8000, StorageClass.Ordnance, false, 0) }
-            };
+        public string Id = string.Empty;
+        public string OwnerId = string.Empty;
+        public string CustodianId = string.Empty;
+        public string LocationId = string.Empty;
+        public string ResourceId = string.Empty;
+        public long Quantity;
+        public long UnitCostMinor;
+        public long ReceiptTick;
+        public long Reserved;
+        public int AgeTicks;
+        public int WarmAgeTicks;
 
-        private static readonly HashSet<string> CombatSupplyGoods = new HashSet<string>(StringComparer.Ordinal)
+        public long Available { get { return Quantity - Reserved; } }
+
+        public long MassKg(CivisGoodsCatalog goods)
         {
-            "food",
-            "fuel",
-            "small_arms_ammo",
-            "heavy_ordnance",
-            "air_munitions"
-        };
-
-        private readonly List<InventoryLot> _lots = new List<InventoryLot>();
-        private int _nextLotSeq = 1;
-
-        public IReadOnlyList<InventoryLot> Lots => _lots;
-
-        public static bool IsKnownGood(string goodId)
-        {
-            return !string.IsNullOrEmpty(goodId) && Catalog.ContainsKey(goodId);
+            return checked(Quantity * goods.Get(ResourceId).MassKg);
         }
 
-        public static GoodSpec GetGoodSpec(string goodId)
+        public long ValueMinor { get { return checked(Quantity * UnitCostMinor); } }
+    }
+
+    public readonly struct CivisLotTake
+    {
+        public readonly CivisLot Lot;
+        public readonly long Quantity;
+
+        public CivisLotTake(CivisLot lot, long quantity)
         {
-            if (string.IsNullOrEmpty(goodId) || !Catalog.TryGetValue(goodId, out var spec))
+            Lot = lot;
+            Quantity = quantity;
+        }
+    }
+
+    public readonly struct CivisConsumeResult
+    {
+        public readonly long CostMinor;
+        public readonly CivisLotTake[] Taken;
+
+        public CivisConsumeResult(long costMinor, CivisLotTake[] taken)
+        {
+            CostMinor = costMinor;
+            Taken = taken ?? Array.Empty<CivisLotTake>();
+        }
+    }
+
+    public readonly struct CivisSpoilageLoss
+    {
+        public readonly string LotId;
+        public readonly string ResourceId;
+        public readonly long UnitsLost;
+        public readonly string Reason;
+
+        public CivisSpoilageLoss(string lotId, string resourceId, long unitsLost, string reason)
+        {
+            LotId = lotId;
+            ResourceId = resourceId;
+            UnitsLost = unitsLost;
+            Reason = reason ?? string.Empty;
+        }
+    }
+
+    /// <summary>
+    /// Declared capacity per location: total mass plus per-slot limits, matching
+    /// p1r.inventory.LocationCapacity and CLASS_SLOT.
+    /// </summary>
+    public sealed class CivisLocationCapacity
+    {
+        public readonly long TotalKg;
+        private readonly Dictionary<string, long> _slotKg =
+            new Dictionary<string, long>(StringComparer.Ordinal);
+
+        public CivisLocationCapacity(long totalKg)
+        {
+            if (totalKg < 0)
             {
-                throw new InvalidOperationException("Unknown good_id: " + (goodId ?? "<null>"));
+                throw new InventoryException("capacity must be non-negative");
             }
-
-            return spec;
+            TotalKg = totalKg;
         }
 
-        public InventoryLot AddLot(
+        public CivisLocationCapacity SetSlot(string slot, long kg)
+        {
+            if (kg < 0)
+            {
+                throw new InventoryException("slot capacity must be non-negative");
+            }
+            _slotKg[slot ?? string.Empty] = kg;
+            return this;
+        }
+
+        public long LimitFor(string storageClass)
+        {
+            string slot = CivisStorageClass.SlotFamily(storageClass);
+            if (string.IsNullOrEmpty(slot))
+            {
+                return -1L;
+            }
+            return _slotKg.TryGetValue(slot, out long limit) ? limit : -1L;
+        }
+
+        public void SaveTo(KeyedBlockWriter block)
+        {
+            block.WriteInt64("total_kg", TotalKg);
+            block.WriteInt32("slot_count", _slotKg.Count);
+            int i = 0;
+            foreach (var kv in _slotKg)
+            {
+                block.WriteString("slot_" + i, kv.Key);
+                block.WriteInt64("limit_" + i, kv.Value);
+                i++;
+            }
+        }
+
+        public static CivisLocationCapacity LoadFrom(KeyedBlockReader block)
+        {
+            var cap = new CivisLocationCapacity(block.GetInt64("total_kg", 0));
+            int count = block.GetInt32("slot_count", 0);
+            for (int i = 0; i < count; i++)
+            {
+                string slot = block.GetString("slot_" + i, string.Empty);
+                if (!string.IsNullOrEmpty(slot))
+                {
+                    cap.SetSlot(slot, block.GetInt64("limit_" + i, 0));
+                }
+            }
+            return cap;
+        }
+    }
+
+    public sealed class InventoryException : InvalidOperationException
+    {
+        public InventoryException(string message) : base(message)
+        {
+        }
+    }
+
+    /// <summary>
+    /// Physical FIFO inventory ported from p1r/p1r/inventory.py. Non-teleporting custody
+    /// is expressed through lot OwnerId/CustodianId/LocationId and stable lot ids.
+    /// </summary>
+    public sealed class CivisStore
+    {
+        private readonly CivisGoodsCatalog _goods;
+        private readonly List<CivisLot> _lots = new List<CivisLot>();
+        private long _seq;
+
+        public CivisStore(CivisGoodsCatalog goods)
+        {
+            _goods = goods ?? throw new ArgumentNullException(nameof(goods));
+        }
+
+        public IReadOnlyList<CivisLot> Lots { get { return _lots; } }
+
+        public CivisGoodsCatalog Goods { get { return _goods; } }
+
+        public CivisLot Add(
             string ownerId,
             string custodianId,
-            uint siteId,
-            string goodId,
-            int quantity,
+            string locationId,
+            string resourceId,
+            long quantity,
             long unitCostMinor,
             long receiptTick,
-            string lotIdOverride = null)
+            int ageTicks = 0,
+            int warmAgeTicks = 0)
         {
-            if (string.IsNullOrWhiteSpace(ownerId)) throw new ArgumentException("ownerId required");
-            if (string.IsNullOrWhiteSpace(custodianId)) throw new ArgumentException("custodianId required");
-            if (!IsKnownGood(goodId)) throw new ArgumentException("Unknown goodId: " + goodId);
-            if (quantity <= 0) throw new ArgumentOutOfRangeException(nameof(quantity), "Quantity must be positive.");
-            if (unitCostMinor < 0) throw new ArgumentOutOfRangeException(nameof(unitCostMinor), "UnitCostMinor cannot be negative.");
-
-            string lotId = !string.IsNullOrEmpty(lotIdOverride)
-                ? lotIdOverride
-                : "lot-" + (_nextLotSeq++).ToString("D6");
-
-            var lot = new InventoryLot
+            if (quantity < 0)
             {
-                LotId = lotId,
-                OwnerId = ownerId,
-                CustodianId = custodianId,
-                SiteId = siteId,
-                GoodId = goodId,
+                throw new InventoryException("negative quantity");
+            }
+            if (unitCostMinor < 0)
+            {
+                throw new InventoryException("negative unit cost");
+            }
+            if (!_goods.Contains(resourceId))
+            {
+                throw new InventoryException("unknown resource " + (resourceId ?? "<null>"));
+            }
+
+            _seq = checked(_seq + 1);
+            var lot = new CivisLot
+            {
+                Id = "lot/" + _seq.ToString("D5", System.Globalization.CultureInfo.InvariantCulture),
+                OwnerId = ownerId ?? string.Empty,
+                CustodianId = custodianId ?? string.Empty,
+                LocationId = locationId ?? string.Empty,
+                ResourceId = resourceId,
                 Quantity = quantity,
                 UnitCostMinor = unitCostMinor,
-                ReceiptTick = receiptTick
+                ReceiptTick = receiptTick,
+                AgeTicks = ageTicks,
+                WarmAgeTicks = warmAgeTicks
             };
             _lots.Add(lot);
             return lot;
         }
 
-        public int QuantityAtSite(uint siteId, string goodId)
+        public long Available(string resourceId, string ownerId = null, string locationId = null)
         {
-            string expectedCustodian = "site:" + siteId;
-            int sum = 0;
-            for (int i = 0; i < _lots.Count; i++)
+            long total = 0L;
+            foreach (CivisLot lot in Matching(resourceId, ownerId, locationId))
             {
-                var lot = _lots[i];
-                if (lot.SiteId == siteId
-                    && string.Equals(lot.CustodianId, expectedCustodian, StringComparison.Ordinal)
-                    && string.Equals(lot.GoodId, goodId, StringComparison.Ordinal))
-                {
-                    sum += lot.Quantity;
-                }
+                total = checked(total + lot.Available);
             }
-
-            return sum;
+            return total;
         }
 
-        public int ComputeSiteSupplyLevelBp(uint siteId, int targetUnits = 200)
+        public long Total(string resourceId, string locationId = null)
         {
-            if (targetUnits <= 0) return 0;
-            string expectedCustodian = "site:" + siteId;
-            int totalSupplyUnits = 0;
-            for (int i = 0; i < _lots.Count; i++)
+            long total = 0L;
+            foreach (CivisLot lot in Matching(resourceId, null, locationId))
             {
-                var lot = _lots[i];
-                if (lot.SiteId == siteId
-                    && string.Equals(lot.CustodianId, expectedCustodian, StringComparison.Ordinal)
-                    && CombatSupplyGoods.Contains(lot.GoodId))
-                {
-                    totalSupplyUnits += lot.Quantity;
-                }
+                total = checked(total + lot.Quantity);
             }
-
-            long bp = ((long)totalSupplyUnits * CivisConstants.BasisPointsMax) / targetUnits;
-            return ContractMath.Clamp((int)bp, 0, CivisConstants.BasisPointsMax);
+            return total;
         }
 
         public long ValueMinor(string ownerId)
         {
-            if (string.IsNullOrEmpty(ownerId)) return 0L;
-            long sum = 0L;
-            for (int i = 0; i < _lots.Count; i++)
+            long total = 0L;
+            foreach (CivisLot lot in _lots)
             {
-                if (string.Equals(_lots[i].OwnerId, ownerId, StringComparison.Ordinal))
+                if (string.Equals(lot.OwnerId, ownerId ?? string.Empty, StringComparison.Ordinal))
                 {
-                    sum = checked(sum + _lots[i].TotalValueMinor);
+                    total = checked(total + lot.ValueMinor);
                 }
             }
-
-            return sum;
+            return total;
         }
 
-        /// <summary>
-        /// Consumes quantity in deterministic FIFO (ReceiptTick, LotId) order.
-        /// Atomic: preflights available stock and returns false with zero mutation on shortfall.
-        /// </summary>
-        public bool ConsumeFifo(
-            string ownerId,
-            uint siteId,
-            string goodId,
-            int quantity,
-            out List<InventoryLot> consumedSlices,
-            out long totalCostMinor)
+        public List<CivisLot> FifoOrder(string resourceId, string ownerId = null, string locationId = null)
         {
-            consumedSlices = new List<InventoryLot>();
-            totalCostMinor = 0L;
-            if (quantity <= 0)
+            var matching = new List<CivisLot>(Matching(resourceId, ownerId, locationId));
+            matching.Sort(CompareFifo);
+            return matching;
+        }
+
+        private static int CompareFifo(CivisLot a, CivisLot b)
+        {
+            int cmp = a.ReceiptTick.CompareTo(b.ReceiptTick);
+            return cmp != 0 ? cmp : string.CompareOrdinal(a.Id, b.Id);
+        }
+
+        private IEnumerable<CivisLot> Matching(string resourceId, string ownerId, string locationId)
+        {
+            foreach (CivisLot lot in _lots)
             {
+                if (!string.Equals(lot.ResourceId, resourceId ?? string.Empty, StringComparison.Ordinal)
+                    || lot.Quantity <= 0L)
+                {
+                    continue;
+                }
+                if (ownerId != null && !string.Equals(lot.OwnerId, ownerId, StringComparison.Ordinal))
+                {
+                    continue;
+                }
+                if (locationId != null && !string.Equals(lot.LocationId, locationId, StringComparison.Ordinal))
+                {
+                    continue;
+                }
+                yield return lot;
+            }
+        }
+
+        public long MassUsedKg(string locationId)
+        {
+            long total = 0L;
+            foreach (CivisLot lot in _lots)
+            {
+                if (lot.Quantity > 0L && string.Equals(lot.LocationId, locationId ?? string.Empty, StringComparison.Ordinal))
+                {
+                    total = checked(total + lot.MassKg(_goods));
+                }
+            }
+            return total;
+        }
+
+        public long SlotUsedKg(string locationId, string storageClass)
+        {
+            string slot = CivisStorageClass.SlotFamily(storageClass);
+            long total = 0L;
+            foreach (CivisLot lot in _lots)
+            {
+                if (lot.Quantity <= 0L
+                    || !string.Equals(lot.LocationId, locationId ?? string.Empty, StringComparison.Ordinal))
+                {
+                    continue;
+                }
+                if (string.Equals(CivisStorageClass.SlotFamily(_goods.Get(lot.ResourceId).StorageClass), slot, StringComparison.Ordinal))
+                {
+                    total = checked(total + lot.MassKg(_goods));
+                }
+            }
+            return total;
+        }
+
+        public bool CanAccept(CivisLocationCapacity capacity, string locationId, string resourceId, long quantity, out string reason)
+        {
+            if (capacity == null)
+            {
+                throw new ArgumentNullException(nameof(capacity));
+            }
+            if (quantity < 0)
+            {
+                throw new InventoryException("negative quantity");
+            }
+
+            GoodDefinition good = _goods.Get(resourceId);
+            long added = checked(good.MassKg * quantity);
+            if (checked(MassUsedKg(locationId) + added) > capacity.TotalKg)
+            {
+                reason = "mass capacity exceeded";
                 return false;
             }
 
-            string expectedCustodian = "site:" + siteId;
-            var candidates = new List<InventoryLot>();
-            int available = 0;
-            for (int i = 0; i < _lots.Count; i++)
+            long slotLimit = capacity.LimitFor(good.StorageClass);
+            if (slotLimit >= 0L)
             {
-                var lot = _lots[i];
-                if (lot.Quantity > 0
-                    && lot.SiteId == siteId
-                    && string.Equals(lot.OwnerId, ownerId, StringComparison.Ordinal)
-                    && string.Equals(lot.CustodianId, expectedCustodian, StringComparison.Ordinal)
-                    && string.Equals(lot.GoodId, goodId, StringComparison.Ordinal))
+                long used = SlotUsedKg(locationId, good.StorageClass);
+                if (checked(used + added) > slotLimit)
                 {
-                    candidates.Add(lot);
-                    available += lot.Quantity;
+                    reason = good.StorageClass + " slot capacity exceeded";
+                    return false;
                 }
             }
 
-            if (available < quantity)
-            {
-                return false;
-            }
-
-            candidates.Sort((a, b) =>
-            {
-                int cmp = a.ReceiptTick.CompareTo(b.ReceiptTick);
-                return cmp != 0 ? cmp : string.CompareOrdinal(a.LotId, b.LotId);
-            });
-
-            int remaining = quantity;
-            for (int i = 0; i < candidates.Count && remaining > 0; i++)
-            {
-                var lot = candidates[i];
-                int take = remaining < lot.Quantity ? remaining : lot.Quantity;
-                lot.Quantity -= take;
-                remaining -= take;
-                long sliceCost = (long)take * lot.UnitCostMinor;
-                totalCostMinor = checked(totalCostMinor + sliceCost);
-                consumedSlices.Add(new InventoryLot
-                {
-                    LotId = lot.LotId + "#s" + (_nextLotSeq++),
-                    OwnerId = lot.OwnerId,
-                    CustodianId = lot.CustodianId,
-                    SiteId = lot.SiteId,
-                    GoodId = lot.GoodId,
-                    Quantity = take,
-                    UnitCostMinor = lot.UnitCostMinor,
-                    ReceiptTick = lot.ReceiptTick,
-                    AgeTicks = lot.AgeTicks,
-                    WarmAgeTicks = lot.WarmAgeTicks
-                });
-            }
-
-            PruneZeroLots();
+            reason = string.Empty;
             return true;
         }
 
-        public List<InventoryLot> RemoveCustodyLots(string custodianId, out long removedValueMinor)
-        {
-            var removed = new List<InventoryLot>();
-            removedValueMinor = 0L;
-            for (int i = _lots.Count - 1; i >= 0; i--)
-            {
-                if (string.Equals(_lots[i].CustodianId, custodianId, StringComparison.Ordinal))
-                {
-                    removedValueMinor = checked(removedValueMinor + _lots[i].TotalValueMinor);
-                    removed.Add(_lots[i]);
-                    _lots.RemoveAt(i);
-                }
-            }
-
-            return removed;
-        }
-
-        public void TransferCustodyLots(string fromCustodianId, string newOwnerId, string newCustodianId, uint newSiteId, long? overrideUnitCostMinor = null)
-        {
-            for (int i = 0; i < _lots.Count; i++)
-            {
-                var lot = _lots[i];
-                if (string.Equals(lot.CustodianId, fromCustodianId, StringComparison.Ordinal))
-                {
-                    lot.OwnerId = newOwnerId;
-                    lot.CustodianId = newCustodianId;
-                    lot.SiteId = newSiteId;
-                    if (overrideUnitCostMinor.HasValue)
-                    {
-                        lot.UnitCostMinor = overrideUnitCostMinor.Value;
-                    }
-                }
-            }
-        }
-
         /// <summary>
-        /// Mirrors p1r/inventory.py spoilage: cold-chain 2 warm-tick grace then ceil 10% (1000 bp/tick);
-        /// food 168-tick expiry then ceil 5% (500 bp/tick). Posts expense/inventory to keep book-to-lot exact.
+        /// Consumes FIFO lots ordered by (receipt_tick, lot id). A shortfall rolls back
+        /// every tentative take, so callers never observe partial consumption.
         /// </summary>
-        public long AdvanceSpoilage(CivisLedger ledger, long tick, bool coldChainAvailable = true)
+        public CivisConsumeResult Consume(string resourceId, long quantity, string ownerId = null, string locationId = null)
         {
-            long totalSpoiledMinor = 0L;
-            for (int i = 0; i < _lots.Count; i++)
+            if (quantity <= 0L)
             {
-                var lot = _lots[i];
-                if (lot.Quantity <= 0 || !Catalog.TryGetValue(lot.GoodId, out var spec))
+                throw new InventoryException("consume quantity must be positive");
+            }
+
+            long remaining = quantity;
+            long cost = 0L;
+            var taken = new List<CivisLotTake>();
+            foreach (CivisLot lot in FifoOrder(resourceId, ownerId, locationId))
+            {
+                if (remaining == 0L)
+                {
+                    break;
+                }
+                long amount = Math.Min(lot.Available, remaining);
+                if (amount <= 0L)
+                {
+                    continue;
+                }
+                cost = checked(cost + amount * lot.UnitCostMinor);
+                remaining -= amount;
+                taken.Add(new CivisLotTake(lot, amount));
+            }
+
+            if (remaining != 0L)
+            {
+                // Nothing was mutated: the plan above is applied only after full validation.
+                throw new InventoryException("insufficient " + resourceId + ": short by " + remaining + " units");
+            }
+
+            foreach (CivisLotTake entry in taken)
+            {
+                entry.Lot.Quantity -= entry.Quantity;
+            }
+            PruneEmptyUnreserved();
+            return new CivisConsumeResult(cost, taken.ToArray());
+        }
+
+        public List<CivisSpoilageLoss> AdvanceSpoilage(long tick, Dictionary<string, bool> coldAvailable)
+        {
+            var losses = new List<CivisSpoilageLoss>();
+            foreach (CivisLot lot in _lots)
+            {
+                if (lot.Quantity <= 0L)
                 {
                     continue;
                 }
 
-                lot.AgeTicks++;
-                int lossBp = 0;
-                if (spec.ColdChain)
+                GoodDefinition good = _goods.Get(lot.ResourceId);
+                lot.AgeTicks = checked(lot.AgeTicks + 1);
+                if (string.Equals(good.StorageClass, CivisStorageClass.Cold, StringComparison.Ordinal))
                 {
-                    if (coldChainAvailable)
+                    bool cold = coldAvailable != null
+                        && coldAvailable.TryGetValue(lot.LocationId, out bool available)
+                        && available;
+                    if (cold)
                     {
                         lot.WarmAgeTicks = 0;
                     }
                     else
                     {
                         lot.WarmAgeTicks++;
-                        if (lot.WarmAgeTicks > 2)
+                        if (lot.WarmAgeTicks > CivisInventoryRules.ColdGraceTicks)
                         {
-                            lossBp = 1000;
+                            long lost = CeilRatio(lot.Quantity, CivisInventoryRules.ColdLossBp);
+                            if (lost > 0L)
+                            {
+                                lot.Quantity -= lost;
+                                losses.Add(new CivisSpoilageLoss(lot.Id, lot.ResourceId, lost, "cold_chain"));
+                            }
                         }
                     }
                 }
-                else if (spec.ExpiryTicks > 0 && lot.AgeTicks > spec.ExpiryTicks)
-                {
-                    lossBp = 500;
-                }
 
-                if (lossBp > 0)
+                if (string.Equals(lot.ResourceId, "food", StringComparison.Ordinal)
+                    && lot.AgeTicks > CivisInventoryRules.FoodExpiryTicks)
                 {
-                    int spoiledQty = (int)(((long)lot.Quantity * lossBp + CivisConstants.BasisPointsMax - 1) / CivisConstants.BasisPointsMax);
-                    if (spoiledQty > lot.Quantity) spoiledQty = lot.Quantity;
-                    if (spoiledQty > 0)
+                    long lost = CeilRatio(lot.Quantity, CivisInventoryRules.FoodLossBp);
+                    if (lost > 0L)
                     {
-                        lot.Quantity -= spoiledQty;
-                        long lossMinor = (long)spoiledQty * lot.UnitCostMinor;
-                        if (lossMinor > 0 && ledger != null)
-                        {
-                            ledger.Post(lot.OwnerId, "expense", "inventory", lossMinor, "spoilage:" + lot.GoodId, tick);
-                        }
-
-                        totalSpoiledMinor = checked(totalSpoiledMinor + lossMinor);
+                        lot.Quantity -= lost;
+                        losses.Add(new CivisSpoilageLoss(lot.Id, lot.ResourceId, lost, "expiry"));
                     }
                 }
             }
-
-            PruneZeroLots();
-            return totalSpoiledMinor;
+            PruneEmptyUnreserved();
+            return losses;
         }
 
-        public void SaveTo(KeyedBlockWriter block)
+        private static long CeilRatio(long amount, int bp)
         {
-            block.WriteInt32("next_lot_seq", _nextLotSeq);
-            block.WriteInt32("lot_count", _lots.Count);
-            for (int i = 0; i < _lots.Count; i++)
-            {
-                var lot = _lots[i];
-                block.WriteBlock("lot_" + i, b =>
-                {
-                    b.WriteString("lot_id", lot.LotId);
-                    b.WriteString("owner_id", lot.OwnerId);
-                    b.WriteString("custodian_id", lot.CustodianId);
-                    b.WriteUInt32("site_id", lot.SiteId);
-                    b.WriteString("good_id", lot.GoodId);
-                    b.WriteInt32("quantity", lot.Quantity);
-                    b.WriteInt64("unit_cost", lot.UnitCostMinor);
-                    b.WriteInt64("receipt_tick", lot.ReceiptTick);
-                    b.WriteInt32("age_ticks", lot.AgeTicks);
-                    b.WriteInt32("warm_age_ticks", lot.WarmAgeTicks);
-                });
-            }
+            long product = checked(amount * bp);
+            long loss = -((-product) / CivisInventoryRules.BasisPoints);
+            return Math.Min(loss, amount);
         }
 
-        public void LoadFrom(KeyedBlockReader block)
-        {
-            _lots.Clear();
-            _nextLotSeq = block.GetInt32("next_lot_seq", 1);
-            int count = block.GetInt32("lot_count", 0);
-            for (int i = 0; i < count; i++)
-            {
-                if (block.TryGetBlock("lot_" + i, out var b))
-                {
-                    _lots.Add(new InventoryLot
-                    {
-                        LotId = b.GetString("lot_id"),
-                        OwnerId = b.GetString("owner_id"),
-                        CustodianId = b.GetString("custodian_id"),
-                        SiteId = b.GetUInt32("site_id"),
-                        GoodId = b.GetString("good_id"),
-                        Quantity = b.GetInt32("quantity"),
-                        UnitCostMinor = b.GetInt64("unit_cost"),
-                        ReceiptTick = b.GetInt64("receipt_tick"),
-                        AgeTicks = b.GetInt32("age_ticks"),
-                        WarmAgeTicks = b.GetInt32("warm_age_ticks")
-                    });
-                }
-            }
-        }
-
-        public void Clear()
-        {
-            _lots.Clear();
-            _nextLotSeq = 1;
-        }
-
-        private void PruneZeroLots()
+        private void PruneEmptyUnreserved()
         {
             for (int i = _lots.Count - 1; i >= 0; i--)
             {
-                if (_lots[i].Quantity <= 0)
+                if (_lots[i].Quantity <= 0L && _lots[i].Reserved <= 0L)
                 {
                     _lots.RemoveAt(i);
                 }
             }
+        }
+
+        public void SaveTo(KeyedBlockWriter block)
+        {
+            block.WriteInt64("seq", _seq);
+            block.WriteInt32("lot_count", _lots.Count);
+            for (int i = 0; i < _lots.Count; i++)
+            {
+                CivisLot lot = _lots[i];
+                block.WriteBlock("lot_" + i, b =>
+                {
+                    b.WriteString("id", lot.Id);
+                    b.WriteString("owner", lot.OwnerId);
+                    b.WriteString("custodian", lot.CustodianId);
+                    b.WriteString("location", lot.LocationId);
+                    b.WriteString("resource", lot.ResourceId);
+                    b.WriteInt64("qty", lot.Quantity);
+                    b.WriteInt64("cost", lot.UnitCostMinor);
+                    b.WriteInt64("receipt", lot.ReceiptTick);
+                    b.WriteInt64("reserved", lot.Reserved);
+                    b.WriteInt32("age", lot.AgeTicks);
+                    b.WriteInt32("warm", lot.WarmAgeTicks);
+                });
+            }
+        }
+
+        public static CivisStore LoadFrom(KeyedBlockReader block, CivisGoodsCatalog goods)
+        {
+            var store = new CivisStore(goods);
+            store._seq = block.GetInt64("seq", 0);
+            int count = block.GetInt32("lot_count", 0);
+            for (int i = 0; i < count; i++)
+            {
+                if (!block.TryGetBlock("lot_" + i, out var b))
+                {
+                    continue;
+                }
+                store._lots.Add(new CivisLot
+                {
+                    Id = b.GetString("id", string.Empty),
+                    OwnerId = b.GetString("owner", string.Empty),
+                    CustodianId = b.GetString("custodian", string.Empty),
+                    LocationId = b.GetString("location", string.Empty),
+                    ResourceId = b.GetString("resource", string.Empty),
+                    Quantity = b.GetInt64("qty", 0),
+                    UnitCostMinor = b.GetInt64("cost", 0),
+                    ReceiptTick = b.GetInt64("receipt", 0),
+                    Reserved = b.GetInt64("reserved", 0),
+                    AgeTicks = b.GetInt32("age", 0),
+                    WarmAgeTicks = b.GetInt32("warm", 0)
+                });
+            }
+            return store;
+        }
+
+        /// <summary>
+        /// p1r engine invariant: ledger inventory asset must equal lot value per owner.
+        /// </summary>
+        public List<string> ReconcileInventory(CivisLedger ledger)
+        {
+            if (ledger == null)
+            {
+                throw new ArgumentNullException(nameof(ledger));
+            }
+
+            var problems = new List<string>();
+            var owners = new SortedSet<string>(StringComparer.Ordinal);
+            foreach (CivisLot lot in _lots)
+            {
+                owners.Add(lot.OwnerId);
+            }
+            foreach (string owner in ledger.Owners)
+            {
+                owners.Add(owner);
+            }
+
+            foreach (string owner in owners)
+            {
+                long book = ledger.Balance(owner, "inventory");
+                long actual = ValueMinor(owner);
+                if (book != actual)
+                {
+                    problems.Add(owner + ": inventory account " + book + " != lot value " + actual);
+                }
+            }
+            return problems;
         }
     }
 }
