@@ -47,13 +47,15 @@ namespace Wsii.Civis.Mod
                 updateSystem.UpdateAt<CivisConvoySystem>(SystemUpdatePhase.GameSimulation);
                 updateSystem.UpdateAt<CivisLandCombatSystem>(SystemUpdatePhase.GameSimulation);
                 updateSystem.UpdateAt<CivisNavalSystem>(SystemUpdatePhase.GameSimulation);
+                updateSystem.UpdateAt<CivisAirbaseSystem>(SystemUpdatePhase.GameSimulation);
+                updateSystem.UpdateAt<CivisLordAiSystem>(SystemUpdatePhase.GameSimulation);
                 updateSystem.UpdateAt<CivisCommandBarrierSystem>(SystemUpdatePhase.ModificationEnd);
                 updateSystem.UpdateAt<CivisPostLoadValidationSystem>(SystemUpdatePhase.Deserialize);
                 updateSystem.UpdateAt<CivisGodToolbarUISystem>(SystemUpdatePhase.UIUpdate);
                 updateSystem.UpdateAt<CivisTestBridgeSystem>(SystemUpdatePhase.UIUpdate);
                 updateSystem.UpdateAt<CivisTestBridgeSystem>(SystemUpdatePhase.ModificationEnd);
 
-                Log.Info("OnLoad exit systems=8");
+                Log.Info("OnLoad exit systems=10");
             }
             catch (Exception ex)
             {

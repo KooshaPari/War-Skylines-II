@@ -13,6 +13,7 @@ export const CIVIS_VALUE_BINDINGS = {
   GodToolbarState: "godToolbarState",
   FindItAvailable: "findItAvailable",
   PrefabCatalog: "prefabCatalog",
+  SupplyOverlay: "supplyOverlay",
 } as const;
 
 export const CIVIS_TRIGGERS = {
@@ -35,6 +36,7 @@ export const relations$ = bindValue<string>(CIVIS_GROUP, CIVIS_VALUE_BINDINGS.Re
 export const godToolbarState$ = bindValue<string>(CIVIS_GROUP, CIVIS_VALUE_BINDINGS.GodToolbarState, "{}");
 export const findItAvailable$ = bindValue<boolean>(CIVIS_GROUP, CIVIS_VALUE_BINDINGS.FindItAvailable, false);
 export const prefabCatalog$ = bindValue<string>(CIVIS_GROUP, CIVIS_VALUE_BINDINGS.PrefabCatalog, "[]");
+export const supplyOverlay$ = bindValue<string>(CIVIS_GROUP, CIVIS_VALUE_BINDINGS.SupplyOverlay, "{}");
 
 export type CivisTriggerKey = typeof CIVIS_TRIGGERS[keyof typeof CIVIS_TRIGGERS];
 

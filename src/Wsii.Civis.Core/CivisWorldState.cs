@@ -66,6 +66,7 @@ namespace Wsii.Civis.Core
         public CasusBelli ActiveCasusBelli = CasusBelli.None;
         public WarGoalType ActiveWarGoal = WarGoalType.None;
         public uint WarGoalTargetSiteId;
+        public uint WarGoalInitiatorPolityId = uint.MaxValue;
         public readonly List<TreatyRecord> Treaties = new List<TreatyRecord>();
     }
 
@@ -487,6 +488,7 @@ namespace Wsii.Civis.Core
             rel.ActiveCasusBelli = casus;
             rel.ActiveWarGoal = cmd.WarGoalType == WarGoalType.None ? WarGoalType.AnnexTile : cmd.WarGoalType;
             rel.WarGoalTargetSiteId = cmd.SiteId;
+            rel.WarGoalInitiatorPolityId = cmd.SourcePolityId;
             rel.LastUpdatedTick = CurrentTick;
 
             if (breachedBindingTreaty)
@@ -522,6 +524,8 @@ namespace Wsii.Civis.Core
             rel.BorderTensionMilli = 0;
             rel.ActiveCasusBelli = CasusBelli.None;
             rel.ActiveWarGoal = WarGoalType.None;
+            rel.WarGoalTargetSiteId = 0;
+            rel.WarGoalInitiatorPolityId = uint.MaxValue;
             rel.LastUpdatedTick = CurrentTick;
 
             foreach (var unit in Units.Values)
@@ -600,7 +604,12 @@ namespace Wsii.Civis.Core
                 TreatyId = NextTreatyId++,
                 Type = cmd.TreatyType,
                 Status = TreatyStatus.Active,
-                SignedTick = CurrentTick
+                SignedTick = CurrentTick,
+                AirspaceAccess = cmd.TreatyType == TreatyType.Airspace
+                    || cmd.TreatyType == TreatyType.Alliance
+                    || cmd.TreatyType == TreatyType.Vassalage,
+                MilitaryAccess = cmd.TreatyType == TreatyType.OpenBorders
+                    || cmd.TreatyType == TreatyType.Alliance
             });
             rel.LastUpdatedTick = CurrentTick;
         }
@@ -693,6 +702,7 @@ namespace Wsii.Civis.Core
                     b.WriteByte("casus", (byte)r.ActiveCasusBelli);
                     b.WriteByte("goal", (byte)r.ActiveWarGoal);
                     b.WriteUInt32("goal_site", r.WarGoalTargetSiteId);
+                    b.WriteUInt32("goal_initiator", r.WarGoalInitiatorPolityId);
                     b.WriteInt32("treaty_count", r.Treaties.Count);
                     for (int t = 0; t < r.Treaties.Count; t++)
                     {
@@ -906,7 +916,8 @@ namespace Wsii.Civis.Core
                         LastUpdatedTick = b.GetInt64("updated_tick"),
                         ActiveCasusBelli = (CasusBelli)b.GetByte("casus"),
                         ActiveWarGoal = (WarGoalType)b.GetByte("goal"),
-                        WarGoalTargetSiteId = b.GetUInt32("goal_site")
+                        WarGoalTargetSiteId = b.GetUInt32("goal_site"),
+                        WarGoalInitiatorPolityId = b.GetUInt32("goal_initiator", uint.MaxValue)
                     };
                     int tCount = b.GetInt32("treaty_count", 0);
                     for (int t = 0; t < tCount; t++)
@@ -1122,6 +1133,73 @@ namespace Wsii.Civis.Core
             }
             sb.Append(']');
             sb.Append('}');
+            return sb.ToString();
+        }
+
+        public void PruneTransientState(int maxEvents = 512, int maxCompletedConvoys = 256)
+        {
+            if (maxEvents >= 0 && Events.Count > maxEvents)
+            {
+                Events.RemoveRange(0, Events.Count - maxEvents);
+            }
+
+            if (maxCompletedConvoys >= 0)
+            {
+                var completedIds = new List<uint>();
+                foreach (var kv in Convoys)
+                {
+                    var st = kv.Value.Status;
+                    if (st == ConvoyStatus.Returned
+                        || st == ConvoyStatus.Interdicted
+                        || st == ConvoyStatus.Cancelled)
+                    {
+                        completedIds.Add(kv.Key);
+                    }
+                }
+
+                int excess = completedIds.Count - maxCompletedConvoys;
+                for (int i = 0; i < excess; i++)
+                {
+                    Convoys.Remove(completedIds[i]);
+                }
+            }
+        }
+
+        public string BuildSupplyOverlayJson()
+        {
+            int activeConvoys = 0;
+            foreach (var c in Convoys.Values)
+            {
+                if (c.Status == ConvoyStatus.InTransit
+                    || c.Status == ConvoyStatus.Held
+                    || c.Status == ConvoyStatus.Returning)
+                {
+                    activeConvoys++;
+                }
+            }
+
+            var sb = new StringBuilder();
+            sb.Append('{');
+            sb.Append("\"world_size_meters\":").Append(((int)WorldSizeMeters).ToString(CultureInfo.InvariantCulture)).Append(',');
+            sb.Append("\"grid_dimension\":").Append(GridDimension.ToString(CultureInfo.InvariantCulture)).Append(',');
+            sb.Append("\"active_convoys\":").Append(activeConvoys.ToString(CultureInfo.InvariantCulture)).Append(',');
+            sb.Append("\"sites\":[");
+            int idx = 0;
+            foreach (var s in Sites.Values)
+            {
+                if (idx++ > 0) sb.Append(',');
+                bool operational = ConvoyService.CanSiteSpawnOrRearm(this, s.SiteId);
+                sb.Append("{\"site_id\":").Append(s.SiteId.ToString(CultureInfo.InvariantCulture))
+                    .Append(",\"owner_polity_id\":").Append(s.OwnerPolityId.ToString(CultureInfo.InvariantCulture))
+                    .Append(",\"site_type\":\"").Append(s.Type).Append('"')
+                    .Append(",\"tile_x\":").Append(s.Tile.X.ToString(CultureInfo.InvariantCulture))
+                    .Append(",\"tile_y\":").Append(s.Tile.Y.ToString(CultureInfo.InvariantCulture))
+                    .Append(",\"health_bp\":").Append(s.HealthBp.ToString(CultureInfo.InvariantCulture))
+                    .Append(",\"supply_level_bp\":").Append(s.SupplyLevelBp.ToString(CultureInfo.InvariantCulture))
+                    .Append(",\"operational\":").Append(operational ? "true" : "false")
+                    .Append('}');
+            }
+            sb.Append("]}");
             return sb.ToString();
         }
 

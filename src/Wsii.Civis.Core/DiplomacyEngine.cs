@@ -300,6 +300,7 @@ namespace Wsii.Civis.Core
             rel.ActiveCasusBelli = CasusBelli.None;
             rel.ActiveWarGoal = WarGoalType.None;
             rel.WarGoalTargetSiteId = 0;
+            rel.WarGoalInitiatorPolityId = uint.MaxValue;
             rel.LastUpdatedTick = world.CurrentTick;
 
             rel.Treaties.Add(new TreatyRecord

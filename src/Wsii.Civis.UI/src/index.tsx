@@ -4,6 +4,7 @@ import { useValue } from "cs2/api";
 import { worldSummary$ } from "./bindings";
 import { WorldBoxToolbar } from "./components/WorldBoxToolbar";
 import { DiplomacyMatrix } from "./components/DiplomacyMatrix";
+import { SupplyOverlayLegend } from "./components/SupplyOverlayLegend";
 import styles from "./styles/civis.module.css";
 
 const CivisOverlayPanel: React.FC = () => {
@@ -24,6 +25,7 @@ const CivisOverlayPanel: React.FC = () => {
       </div>
       <div className={styles.scrollArea}>
         <WorldBoxToolbar />
+        <SupplyOverlayLegend />
         <DiplomacyMatrix />
       </div>
     </div>
