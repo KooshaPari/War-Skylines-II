@@ -48,6 +48,11 @@ namespace Wsii.Civis.Core
         public PolityType PolityType = PolityType.Lord;
         public PolityFlags PolityFlags = PolityFlags.AiEnabled | PolityFlags.TradeEnabled;
         public long TreasuryMinor = 50000000;
+        public string GoodId = "food";
+        public int Quantity = 20;
+        public uint DestSiteId;
+        public uint ConvoyId;
+        public bool IsTradeConvoy;
     }
 
     public readonly struct CommandAdmissionResult
@@ -234,7 +239,12 @@ namespace Wsii.Civis.Core
                 ((byte)cmd.WarGoalType).ToString(), "|",
                 cmd.TileX.ToString(), ",", cmd.TileY.ToString(), "|",
                 cmd.AggressionBp.ToString(), "|",
-                cmd.PrefabId ?? string.Empty);
+                cmd.PrefabId ?? string.Empty, "|",
+                cmd.GoodId ?? string.Empty, "|",
+                cmd.Quantity.ToString(), "|",
+                cmd.DestSiteId.ToString(), "|",
+                cmd.ConvoyId.ToString(), "|",
+                cmd.IsTradeConvoy ? "1" : "0");
         }
     }
 }

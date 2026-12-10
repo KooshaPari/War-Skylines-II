@@ -107,16 +107,46 @@ namespace Wsii.Civis.Core
         public uint NextSiteId { get; private set; } = 100;
         public uint NextTreatyId { get; private set; } = 1000;
         public uint NextUnitId { get; private set; } = 5000;
+        public uint NextConvoyId { get; private set; } = 7000;
 
         public readonly SortedDictionary<uint, PolityState> Polities = new SortedDictionary<uint, PolityState>();
         public readonly SortedDictionary<uint, BaseSiteState> Sites = new SortedDictionary<uint, BaseSiteState>();
         public readonly SortedDictionary<PolityPair, DiplomaticRelationState> Relations =
             new SortedDictionary<PolityPair, DiplomaticRelationState>();
         public readonly SortedDictionary<uint, UnitGroupState> Units = new SortedDictionary<uint, UnitGroupState>();
+        public readonly SortedDictionary<uint, ConvoyState> Convoys = new SortedDictionary<uint, ConvoyState>();
         public readonly List<string> Events = new List<string>();
 
         public readonly CivisLedger Ledger = new CivisLedger();
+        public readonly CivisInventoryStore Inventory = new CivisInventoryStore();
+        public readonly RouteNetwork Routes = new RouteNetwork();
         public readonly CivisCommandLedger Commands = new CivisCommandLedger();
+
+        internal uint AllocateConvoyId()
+        {
+            while (Convoys.ContainsKey(NextConvoyId))
+            {
+                NextConvoyId++;
+            }
+
+            return NextConvoyId++;
+        }
+
+        public void AssertAllInvariants()
+        {
+            Ledger.AssertInvariants();
+            foreach (uint pid in Polities.Keys)
+            {
+                string ownerKey = "polity:" + pid;
+                long bookInv = Ledger.Balance(ownerKey, "inventory");
+                long lotInv = Inventory.ValueMinor(ownerKey);
+                if (bookInv != lotInv)
+                {
+                    throw new LedgerException(
+                        "Book-to-lot inventory mismatch for " + ownerKey + ": ledger=" + bookInv + " lots=" + lotInv);
+                }
+            }
+        }
 
         public CivisWorldState()
         {
@@ -154,6 +184,10 @@ namespace Wsii.Civis.Core
             };
             NextSiteId = 101;
             Ledger.Post("polity:0", "cash", "opening_equity", player.TreasuryMinor, "genesis", 0);
+            Inventory.AddLot("polity:0", "site:100", 100, "food", 100, 1200, 0, "lot-genesis-food");
+            Inventory.AddLot("polity:0", "site:100", 100, "small_arms_ammo", 100, 2500, 0, "lot-genesis-ammo");
+            Ledger.Post("polity:0", "inventory", "opening_equity", 370000, "genesis_stock", 0);
+            Sites[100].SupplyLevelBp = Inventory.ComputeSiteSupplyLevelBp(100);
         }
 
         public TileGrid GetTileGrid()
@@ -245,6 +279,32 @@ namespace Wsii.Civis.Core
                     {
                         unit.Order = cmd.Order;
                     }
+                    break;
+                case "logistics.dispatch_convoy":
+                    if (cmd.IsTradeConvoy)
+                    {
+                        ConvoyService.DispatchTradeConvoy(
+                            this,
+                            cmd.SourcePolityId,
+                            cmd.TargetPolityId,
+                            cmd.SiteId,
+                            cmd.DestSiteId,
+                            cmd.GoodId,
+                            cmd.Quantity);
+                    }
+                    else
+                    {
+                        ConvoyService.DispatchSupplyConvoy(
+                            this,
+                            cmd.SourcePolityId,
+                            cmd.SiteId,
+                            cmd.DestSiteId,
+                            cmd.GoodId,
+                            cmd.Quantity);
+                    }
+                    break;
+                case "logistics.reroute_convoy":
+                    ConvoyService.RerouteConvoy(this, cmd.ConvoyId);
                     break;
             }
 
@@ -556,8 +616,11 @@ namespace Wsii.Civis.Core
             root.WriteUInt32("next_site_id", NextSiteId);
             root.WriteUInt32("next_treaty_id", NextTreatyId);
             root.WriteUInt32("next_unit_id", NextUnitId);
+            root.WriteUInt32("next_convoy_id", NextConvoyId);
 
             root.WriteBlock("commands", Commands.SaveTo);
+            root.WriteBlock("inventory", Inventory.SaveTo);
+            root.WriteBlock("routes", Routes.SaveTo);
 
             root.WriteInt32("polity_count", Polities.Count);
             int pIdx = 0;
@@ -695,6 +758,37 @@ namespace Wsii.Civis.Core
                 });
             }
 
+            root.WriteInt32("convoy_count", Convoys.Count);
+            int cIdx = 0;
+            foreach (var c in Convoys.Values)
+            {
+                root.WriteBlock("convoy_" + cIdx, b =>
+                {
+                    b.WriteUInt32("id", c.ConvoyId);
+                    b.WriteByte("kind", (byte)c.Kind);
+                    b.WriteUInt32("owner", c.OwnerPolityId);
+                    b.WriteUInt32("counterparty", c.CounterpartyPolityId);
+                    b.WriteUInt32("origin", c.OriginSiteId);
+                    b.WriteUInt32("dest", c.DestSiteId);
+                    b.WriteString("good", c.GoodId);
+                    b.WriteInt32("qty", c.Quantity);
+                    b.WriteInt64("unit_cost", c.UnitCostMinor);
+                    b.WriteInt64("escrow", c.EscrowMinor);
+                    b.WriteInt32("edge_idx", c.CurrentEdgeIndex);
+                    b.WriteInt32("rem_edge_ticks", c.RemainingEdgeTicks);
+                    b.WriteInt32("total_ticks", c.TotalOutboundTicks);
+                    b.WriteInt32("ret_ticks", c.ReturnRemainingTicks);
+                    b.WriteInt32("hold_ticks", c.HoldTicks);
+                    b.WriteByte("status", (byte)c.Status);
+                    b.WriteInt32("route_len", c.RouteEdgeIds.Count);
+                    for (int re = 0; re < c.RouteEdgeIds.Count; re++)
+                    {
+                        b.WriteString("re_" + re, c.RouteEdgeIds[re]);
+                    }
+                });
+                cIdx++;
+            }
+
             root.FlushTo(writer);
         }
 
@@ -713,7 +807,10 @@ namespace Wsii.Civis.Core
             world.Sites.Clear();
             world.Relations.Clear();
             world.Units.Clear();
+            world.Convoys.Clear();
             world.Ledger.Clear();
+            world.Inventory.Clear();
+            world.Routes.Edges.Clear();
 
             world.CurrentTick = root.GetInt64("current_tick", 0);
             world.WorldSizeMeters = root.GetFloat32("world_size_meters", 14336f);
@@ -722,10 +819,21 @@ namespace Wsii.Civis.Core
             world.NextSiteId = root.GetUInt32("next_site_id", 100);
             world.NextTreatyId = root.GetUInt32("next_treaty_id", 1000);
             world.NextUnitId = root.GetUInt32("next_unit_id", 5000);
+            world.NextConvoyId = root.GetUInt32("next_convoy_id", 7000);
 
             if (root.TryGetBlock("commands", out var cmdBlock))
             {
                 world.Commands.LoadFrom(cmdBlock);
+            }
+
+            if (root.TryGetBlock("inventory", out var invBlock))
+            {
+                world.Inventory.LoadFrom(invBlock);
+            }
+
+            if (root.TryGetBlock("routes", out var routeBlock))
+            {
+                world.Routes.LoadFrom(routeBlock);
             }
 
             int pCount = root.GetInt32("polity_count", 0);
@@ -869,6 +977,42 @@ namespace Wsii.Civis.Core
             }
 
             world.Ledger.AssertInvariants();
+
+            int cCount = root.GetInt32("convoy_count", 0);
+            for (int i = 0; i < cCount; i++)
+            {
+                if (root.TryGetBlock("convoy_" + i, out var b))
+                {
+                    var c = new ConvoyState
+                    {
+                        ConvoyId = b.GetUInt32("id"),
+                        Kind = (ConvoyKind)b.GetByte("kind"),
+                        OwnerPolityId = b.GetUInt32("owner"),
+                        CounterpartyPolityId = b.GetUInt32("counterparty"),
+                        OriginSiteId = b.GetUInt32("origin"),
+                        DestSiteId = b.GetUInt32("dest"),
+                        GoodId = b.GetString("good"),
+                        Quantity = b.GetInt32("qty"),
+                        UnitCostMinor = b.GetInt64("unit_cost"),
+                        EscrowMinor = b.GetInt64("escrow"),
+                        CurrentEdgeIndex = b.GetInt32("edge_idx"),
+                        RemainingEdgeTicks = b.GetInt32("rem_edge_ticks"),
+                        TotalOutboundTicks = b.GetInt32("total_ticks"),
+                        ReturnRemainingTicks = b.GetInt32("ret_ticks"),
+                        HoldTicks = b.GetInt32("hold_ticks"),
+                        Status = (ConvoyStatus)b.GetByte("status")
+                    };
+                    int rLen = b.GetInt32("route_len", 0);
+                    for (int re = 0; re < rLen; re++)
+                    {
+                        c.RouteEdgeIds.Add(b.GetString("re_" + re));
+                    }
+
+                    world.Convoys[c.ConvoyId] = c;
+                }
+            }
+
+            world.AssertAllInvariants();
             return world;
         }
 
@@ -959,6 +1103,21 @@ namespace Wsii.Civis.Core
                     .Append(",\"polity_id\":").Append(u.PolityId)
                     .Append(",\"unit_class\":\"").Append(u.Class).Append('"')
                     .Append(",\"order\":\"").Append(u.Order).Append('"')
+                    .Append('}');
+            }
+            sb.Append("],");
+
+            sb.Append("\"convoys\":[");
+            idx = 0;
+            foreach (var c in Convoys.Values)
+            {
+                if (idx++ > 0) sb.Append(',');
+                sb.Append("{\"convoy_id\":").Append(c.ConvoyId)
+                    .Append(",\"kind\":\"").Append(c.Kind).Append('"')
+                    .Append(",\"status\":\"").Append(c.Status).Append('"')
+                    .Append(",\"good_id\":\"").Append(EscapeJson(c.GoodId)).Append('"')
+                    .Append(",\"quantity\":").Append(c.Quantity)
+                    .Append(",\"hold_ticks\":").Append(c.HoldTicks)
                     .Append('}');
             }
             sb.Append(']');
