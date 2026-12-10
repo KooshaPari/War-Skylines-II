@@ -24,8 +24,8 @@ namespace Wsii.Civis.Core
             string debitAccount,
             string creditAccount,
             long amountMinor,
-            string memo,
-            long tick)
+            string memo = "",
+            long tick = 0)
         {
             OwnerId = ownerId;
             DebitAccount = debitAccount;
@@ -151,6 +151,111 @@ namespace Wsii.Civis.Core
             ownerAccounts[debitAccount] = nextDebit;
             ownerAccounts[creditAccount] = nextCredit;
             _postings.Add(new Posting(ownerId, debitAccount, creditAccount, amountMinor, memo, tick));
+        }
+
+        /// <summary>
+        /// p1r-style posting. Uses the same strict validation as Post(long amount).
+        /// </summary>
+        public void Post(Posting posting)
+        {
+            Post(posting.OwnerId, posting.DebitAccount, posting.CreditAccount,
+                posting.AmountMinor, posting.Memo, posting.Tick);
+        }
+
+        /// <summary>
+        /// Mirrors p1r Ledger.post_many: validates and applies each posting sequentially;
+        /// a zero amount is a no-op and a bad entry does not roll back earlier entries.
+        /// Callers requiring atomicity must pre-validate or use an outer transaction.
+        /// </summary>
+        public void PostMany(IEnumerable<Posting> postings)
+        {
+            if (postings == null)
+            {
+                throw new LedgerException("Posting sequence must not be null.");
+            }
+
+            foreach (Posting posting in postings)
+            {
+                if (posting.AmountMinor < 0)
+                {
+                    throw new LedgerException("negative posting amount for " + posting.OwnerId);
+                }
+
+                if (!IsKnownAccount(posting.DebitAccount))
+                {
+                    throw new LedgerException("unknown account " + (posting.DebitAccount ?? "<null>"));
+                }
+
+                if (!IsKnownAccount(posting.CreditAccount))
+                {
+                    throw new LedgerException("unknown account " + (posting.CreditAccount ?? "<null>"));
+                }
+
+                if (posting.AmountMinor == 0)
+                {
+                    continue;
+                }
+
+                Apply(posting.OwnerId, posting.DebitAccount, posting.AmountMinor);
+                Apply(posting.OwnerId, posting.CreditAccount, -posting.AmountMinor);
+                _postings.Add(posting);
+            }
+        }
+
+        private void Apply(string ownerId, string account, long delta)
+        {
+            if (!_balances.TryGetValue(ownerId, out var ownerAccounts))
+            {
+                ownerAccounts = new SortedDictionary<string, long>(StringComparer.Ordinal);
+                _balances[ownerId] = ownerAccounts;
+            }
+
+            long next = checked((ownerAccounts.TryGetValue(account, out long value) ? value : 0L) + delta);
+            ownerAccounts[account] = next;
+            if (IsAssetAccount(account) && next < 0)
+            {
+                throw new LedgerException(
+                    "asset account " + ownerId + "." + account + " would go negative (" + next + ")");
+            }
+        }
+
+        /// <summary>
+        /// p1r check_balanced: returns problems, empty when every owner nets to zero.
+        /// </summary>
+        public List<string> CheckBalanced()
+        {
+            var problems = new List<string>();
+            var owners = new SortedSet<string>(_balances.Keys, StringComparer.Ordinal);
+            foreach (string owner in owners)
+            {
+                long total = OwnerTotal(owner);
+                if (total != 0L)
+                {
+                    problems.Add(owner + ": accounts net to " + total + ", expected 0");
+                }
+            }
+
+            return problems;
+        }
+
+        /// <summary>
+        /// p1r snapshot: a detached copy keyed by owner and account.
+        /// </summary>
+        public Dictionary<string, Dictionary<string, long>> Snapshot()
+        {
+            var result = new Dictionary<string, Dictionary<string, long>>(StringComparer.Ordinal);
+            foreach (var owner in _balances)
+            {
+                var copy = new Dictionary<string, long>(StringComparer.Ordinal);
+                foreach (var account in owner.Value)
+                {
+                    copy[account.Key] = account.Value;
+                }
+
+                result[owner.Key] = copy;
+            }
+
+            return result;
         }
 
         public long Balance(string ownerId, string account)
