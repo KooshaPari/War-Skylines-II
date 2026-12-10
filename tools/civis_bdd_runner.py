@@ -233,6 +233,61 @@ def cmd_run_slice1(base_url: str) -> int:
     return 0
 
 
+def cmd_run_slice2(base_url: str) -> int:
+    status, health = request_json(base_url, "GET", "/civis/health")
+    if status == 0:
+        return 2
+    if status != 200 or not health.get("ok"):
+        return 3
+
+    status, state = request_json(base_url, "GET", "/civis/state")
+    if status != 200 or state.get("ledger_invariant_ok") is not True:
+        return 3
+
+    rev = int(state.get("revision", 0))
+    city_id = str(state.get("city_id", "civitas.p1:city/metropolis_under_strain"))
+    tick = int(state.get("current_tick", 0))
+
+    steps = [
+        ("god.spawn_polity", {"source_polity_id": 1, "name": "Baroness Vane", "polity_type": "Lord", "tile_x": 4, "tile_y": 4}),
+        ("god.place_base_site", {"source_polity_id": 0, "site_id": 103, "site_type": "FOB", "tile_x": 13, "tile_y": 11}),
+        ("diplomacy.propose_treaty", {"source_polity_id": 0, "target_polity_id": 1, "treaty_type": "Trade"}),
+    ]
+    for idx, (cmd_type, payload) in enumerate(steps):
+        envelope = {
+            "schema": "civitas.p1.command",
+            "version": 1,
+            "city_id": city_id,
+            "command_id": f"bdd-s2-{idx}-{rev + idx}",
+            "actor": {"kind": "player", "id": "civis_bdd_runner"},
+            "expected_revision": rev + idx,
+            "requested_tick": tick,
+            "type": cmd_type,
+            "payload": payload,
+        }
+        path = "/civis/god" if cmd_type.startswith("god.") else "/civis/command"
+        code, resp = request_json(base_url, "POST", path, envelope)
+        if code != 200 or resp.get("status") not in {"Accepted", "Replayed"}:
+            print(json.dumps({"step": envelope["command_id"], "status": code, "body": resp}))
+            return 3
+
+    code, rt = request_json(base_url, "POST", "/civis/save-roundtrip", {})
+    if code != 200 or rt.get("ok") is not True or rt.get("checksum_match") is not True:
+        return 3
+
+    print(
+        json.dumps(
+            {
+                "bdd_result": "SLICE2-PASS",
+                "city_id": city_id,
+                "checksum_match": True,
+                "checksum": rt.get("checksum_after"),
+            }
+        )
+    )
+    return 0
+
+
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Drive CivisTestBridgeSystem over localhost HTTP.")
     parser.add_argument("--base-url", default=DEFAULT_BASE_URL, help="Bridge base URL (default: http://127.0.0.1:8643)")
@@ -246,6 +301,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     sub.add_parser("save-roundtrip")
     sub.add_parser("run-slice0")
     sub.add_parser("run-slice1")
+    sub.add_parser("run-slice2")
     return parser.parse_args(argv)
 
 
@@ -265,6 +321,8 @@ def main(argv: list[str] | None = None) -> int:
         return cmd_run_slice0(args.base_url)
     if args.subcommand == "run-slice1":
         return cmd_run_slice1(args.base_url)
+    if args.subcommand == "run-slice2":
+        return cmd_run_slice2(args.base_url)
     return 1
 
 

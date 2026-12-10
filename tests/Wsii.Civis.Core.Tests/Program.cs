@@ -16,6 +16,7 @@ namespace Wsii.Civis.Core.Tests
             TestWorldStateCoexistenceWhisperPeaceRebellionAndBreach();
             TestKeyedSerializationRoundTripAndStrictMode();
             TestSlice1TileGridCultureAndEmergentDiplomacy();
+            TestSlice2InventorySpoilageTradeAndSupplyInterdiction();
 
             Console.WriteLine("PASS Wsii.Civis.Core.Tests checks=" + _checks);
             return 0;
@@ -571,6 +572,214 @@ namespace Wsii.Civis.Core.Tests
                     CivisWorldState loaded = CivisWorldState.Load(ms);
                     Assert(loaded.WorldSizeMeters == 57344f && loaded.GridDimension == 46, "MapExt2 grid metadata persisted");
                     Assert(string.Equals(before, loaded.ComputeStateChecksum(), StringComparison.Ordinal), "Slice 1 state checksum matches across save/load");
+                }
+            }
+            finally
+            {
+                KeyedCodec.StrictTagMismatch = prevStrict;
+            }
+        }
+
+        private static void TestSlice2InventorySpoilageTradeAndSupplyInterdiction()
+        {
+            // 1. FIFO ordering + atomic rollback + spoilage book-to-lot conservation
+            var world = new CivisWorldState();
+            int initialFood = world.Inventory.QuantityAtSite(100, "food");
+            Assert(initialFood == 100, "Genesis food lot seeded at Player HQ 100");
+            world.AssertAllInvariants();
+
+            // Atomic shortfall rollback: attempting to consume 9999 food leaves store untouched
+            bool shortOk = world.Inventory.ConsumeFifo("polity:0", 100, "food", 9999, out _, out _);
+            Assert(!shortOk && world.Inventory.QuantityAtSite(100, "food") == 100,
+                "FIFO shortfall rolls back atomically");
+
+            // Cold-chain spoilage: 2 warm ticks grace, 3rd tick spoils ceil(10%)
+            world.Inventory.AddLot("polity:0", "site:100", 100, "medicine", 50, 4500, 0, "lot-med-cold");
+            world.Ledger.Post("polity:0", "inventory", "opening_equity", 50 * 4500, "med_stock", 0);
+            world.Inventory.AdvanceSpoilage(world.Ledger, 1, coldChainAvailable: false);
+            world.Inventory.AdvanceSpoilage(world.Ledger, 2, coldChainAvailable: false);
+            Assert(world.Inventory.QuantityAtSite(100, "medicine") == 50, "Cold-chain 2-tick warm grace preserves medicine");
+            long spoiledMinor = world.Inventory.AdvanceSpoilage(world.Ledger, 3, coldChainAvailable: false);
+            Assert(spoiledMinor == 5 * 4500 && world.Inventory.QuantityAtSite(100, "medicine") == 45,
+                "Cold-chain 3rd warm tick spoils ceil(10%) = 5 units");
+            world.AssertAllInvariants();
+
+            // 2. BDD Scenario: TradePact -> physical TradeConvoy -> positive treasury delta for both polities
+            world.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "s2-lord-1",
+                Type = "god.spawn_polity",
+                ExpectedRevision = world.Commands.Revision,
+                SourcePolityId = 1,
+                Name = "Baroness Vane",
+                PolityType = PolityType.Lord,
+                TileX = 4,
+                TileY = 4,
+                TreasuryMinor = 50000000
+            });
+            uint vaneHq = world.Polities[1].HqSiteId;
+            world.Inventory.AddLot("polity:1", "site:" + vaneHq, vaneHq, "industrial_goods", 80, 1500, 0, "lot-vane-ind");
+            world.Ledger.Post("polity:1", "inventory", "opening_equity", 80 * 1500, "vane_stock", 0);
+
+            world.Routes.AddEdge("road-100-vane", 100, vaneHq, travelTicks: 2);
+            world.Routes.AddEdge("road-100-alt", 100, 102, travelTicks: 2);
+            world.Routes.AddEdge("road-alt-vane", 102, vaneHq, travelTicks: 2);
+
+            world.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "s2-trade-0-1",
+                Type = "diplomacy.propose_treaty",
+                ExpectedRevision = world.Commands.Revision,
+                SourcePolityId = 0,
+                TargetPolityId = 1,
+                TreatyType = TreatyType.Trade
+            });
+
+            long p0BeforeTrade = world.Polities[0].TreasuryMinor;
+            long p1BeforeTrade = world.Polities[1].TreasuryMinor;
+            int standingBeforeTrade = world.GetOrCreateRelation(0, 1).Standing;
+
+            var tradeConvoy = ConvoyService.DispatchTradeConvoy(world, 1, 0, vaneHq, 100, "industrial_goods", 40);
+            Assert(tradeConvoy.Status == ConvoyStatus.InTransit, "TradeConvoy dispatched in transit");
+            Assert(world.Inventory.QuantityAtSite(vaneHq, "industrial_goods") == 40, "Seller site stock moved into transit custody");
+
+            // Tick 1: still in transit; Tick 2: arrives at Player HQ 100
+            ConvoyService.AdvanceTick(world);
+            Assert(tradeConvoy.Status == ConvoyStatus.InTransit, "TradeConvoy still in transit on tick 1");
+            ConvoyService.AdvanceTick(world);
+            Assert(tradeConvoy.Status == ConvoyStatus.Returning, "TradeConvoy arrived and entered Returning on tick 2");
+            Assert(world.Inventory.QuantityAtSite(100, "industrial_goods") == 40, "Buyer HQ physically received 40 units");
+            Assert(world.Polities[0].TreasuryMinor > p0BeforeTrade && world.Polities[1].TreasuryMinor > p1BeforeTrade,
+                "Both polities record positive integer treasury delta on TradeConvoy arrival");
+            Assert(world.Ledger.Balance("polity:0", "escrow") == 0, "Buyer escrow cleared to zero");
+            Assert(world.GetOrCreateRelation(0, 1).Standing > standingBeforeTrade, "TradeConvoy increases standing");
+
+            ConvoyService.AdvanceTick(world);
+            ConvoyService.AdvanceTick(world);
+            Assert(tradeConvoy.Status == ConvoyStatus.Returned, "TradeConvoy vehicle returned after return leg");
+
+            // 3. BDD Scenario: Road closure holds convoy (F1 oracle), Reroute top-up, and Raider ambush
+            world.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "s2-aux-102",
+                Type = "god.place_base_site",
+                ExpectedRevision = world.Commands.Revision,
+                SourcePolityId = 0,
+                SiteId = 102,
+                SiteType = SiteType.AuxBase,
+                TileX = 12,
+                TileY = 11
+            });
+            world.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "s2-fob-103",
+                Type = "god.place_base_site",
+                ExpectedRevision = world.Commands.Revision,
+                SourcePolityId = 0,
+                SiteId = 103,
+                SiteType = SiteType.FOB,
+                TileX = 13,
+                TileY = 11
+            });
+            world.Routes.AddEdge("road-100-103", 100, 103, travelTicks: 2);
+            world.Routes.AddEdge("road-102-103", 102, 103, travelTicks: 3);
+
+            var supplyConvoy = ConvoyService.DispatchSupplyConvoy(world, 0, 100, 103, "food", 20);
+            Assert(supplyConvoy.Status == ConvoyStatus.InTransit && supplyConvoy.TotalOutboundTicks == 2,
+                "SupplyConvoy takes direct 2-tick route initially");
+
+            // Close direct road -> convoy transitions to Held for 2 ticks (F1 oracle)
+            world.Routes.SetEdgeClosed("road-100-103", true);
+            ConvoyService.AdvanceTick(world);
+            ConvoyService.AdvanceTick(world);
+            Assert(supplyConvoy.Status == ConvoyStatus.Held && supplyConvoy.HoldTicks == 2 && supplyConvoy.RemainingEdgeTicks == 2,
+                "Closed edge holds convoy without decrementing RemainingEdgeTicks");
+
+            // Reroute via 100 -> 102 -> 103 (travelTicks 2 + 3 = 5) with escrow top-up
+            long escrowBeforeReroute = supplyConvoy.EscrowMinor;
+            Assert(ConvoyService.RerouteConvoy(world, supplyConvoy.ConvoyId), "RerouteConvoy succeeds on alternate path");
+            Assert(supplyConvoy.Status == ConvoyStatus.InTransit && supplyConvoy.EscrowMinor > escrowBeforeReroute,
+                "Reroute resumes InTransit and tops up escrow");
+
+            for (int t = 0; t < 5; t++)
+            {
+                ConvoyService.AdvanceTick(world);
+            }
+
+            Assert(supplyConvoy.Status == ConvoyStatus.Returning && world.Inventory.QuantityAtSite(103, "food") == 20,
+                "Rerouted SupplyConvoy physically delivers 20 food to FOB 103");
+
+            // Raider ambush on TradeConvoy: zero phantom payment & exact conservation
+            var ambushedTrade = ConvoyService.DispatchTradeConvoy(world, 1, 0, vaneHq, 100, "industrial_goods", 10);
+            long vaneTreasuryBeforeAmbush = world.Polities[1].TreasuryMinor;
+            Assert(ConvoyService.InterdictConvoy(world, ambushedTrade.ConvoyId, 99), "Raider interdicts TradeConvoy");
+            Assert(ambushedTrade.Status == ConvoyStatus.Interdicted, "Ambushed convoy marked Interdicted");
+            Assert(world.Polities[1].TreasuryMinor == vaneTreasuryBeforeAmbush, "Zero phantom payment to seller on interdiction");
+            world.AssertAllInvariants();
+
+            // 4. BDD Scenario: Physical supply interdiction starves enemy Ironhand FOB
+            world.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "s2-ironhand",
+                Type = "god.spawn_polity",
+                ExpectedRevision = world.Commands.Revision,
+                SourcePolityId = 3,
+                Name = "Ironhand Dominion",
+                PolityType = PolityType.Lord,
+                TileX = 2,
+                TileY = 18,
+                TreasuryMinor = 60000000
+            });
+            uint ironHq = world.Polities[3].HqSiteId;
+            world.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "s2-iron-fob",
+                Type = "god.place_base_site",
+                ExpectedRevision = world.Commands.Revision,
+                SourcePolityId = 3,
+                SiteId = 301,
+                SiteType = SiteType.FOB,
+                TileX = 5,
+                TileY = 15
+            });
+            world.Inventory.AddLot("polity:3", "site:" + ironHq, ironHq, "heavy_ordnance", 200, 5000, 0, "lot-iron-hq");
+            world.Inventory.AddLot("polity:3", "site:301", 301, "small_arms_ammo", 160, 2500, 0, "lot-iron-fob");
+            world.Ledger.Post("polity:3", "inventory", "opening_equity", (200 * 5000L) + (160 * 2500L), "iron_stock", 0);
+            world.Sites[301].SupplyLevelBp = world.Inventory.ComputeSiteSupplyLevelBp(301);
+            Assert(world.Sites[301].SupplyLevelBp == 8000, "Ironhand FOB starts at 8000 bp supply");
+
+            world.Routes.AddEdge("road-iron-fob", ironHq, 301, travelTicks: 2);
+            var ironSupply = ConvoyService.DispatchSupplyConvoy(world, 3, ironHq, 301, "heavy_ordnance", 80);
+            Assert(ConvoyService.InterdictConvoy(world, ironSupply.ConvoyId, 0), "Player intercepts Ironhand SupplyConvoy");
+
+            // Sustained combat drains FOB 301 completely -> 0 bp -> cannot rearm/spawn
+            Assert(ConvoyService.ConsumeSiteCombatSupply(world, 301, "small_arms_ammo", 160), "FOB expends remaining ammo in combat");
+            Assert(world.Sites[301].SupplyLevelBp == 0, "FOB SupplyLevelBp drops to 0");
+            Assert(!ConvoyService.CanSiteSpawnOrRearm(world, 301), "Starved FOB cannot spawn or rearm");
+
+            // New physical convoy restores FOB capability
+            var reliefConvoy = ConvoyService.DispatchSupplyConvoy(world, 3, ironHq, 301, "heavy_ordnance", 60);
+            // Save & load mid-transit with StrictTagMismatch = true
+            bool prevStrict = KeyedCodec.StrictTagMismatch;
+            try
+            {
+                KeyedCodec.StrictTagMismatch = true;
+                string before = world.ComputeStateChecksum();
+                using (var ms = new MemoryKeyedStream())
+                {
+                    world.Save(ms);
+                    ms.ResetForRead();
+                    CivisWorldState loaded = CivisWorldState.Load(ms);
+                    Assert(string.Equals(before, loaded.ComputeStateChecksum(), StringComparison.Ordinal),
+                        "Slice 2 Save/Load checksum matches with active lots, routes, and in-transit convoy");
+                    loaded.AssertAllInvariants();
+
+                    ConvoyService.AdvanceTick(loaded);
+                    ConvoyService.AdvanceTick(loaded);
+                    Assert(loaded.Sites[301].SupplyLevelBp > 0 && ConvoyService.CanSiteSpawnOrRearm(loaded, 301),
+                        "Delivered relief SupplyConvoy restores FOB rearm/spawn capability after reload");
+                    Assert(loaded.Convoys[reliefConvoy.ConvoyId].Status == ConvoyStatus.Returning,
+                        "Relief convoy enters Returning after reload");
                 }
             }
             finally
