@@ -24,6 +24,7 @@ namespace Wsii.Civis.Core.Tests
             TestConvoyDispatchHoldRerouteAndSettlement();
             TestBudgetApplyUpkeepBridge();
             TestLandCombatCore();
+            _checks += NavalTests.Run();
 
             Console.WriteLine("PASS Wsii.Civis.Core.Tests checks=" + _checks);
             return 0;

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Wsii.Civis.Core.Naval;
 
 namespace Wsii.Civis.Core
 {
@@ -135,6 +136,40 @@ namespace Wsii.Civis.Core
                         Add(findings, "orphan_capture_site",
                             "Combat unit " + tech.UnitId + " targets missing site " +
                             tech.CaptureTargetSiteId, true);
+                    }
+                }
+            }
+
+            if (world.Navy != null)
+            {
+                foreach (var entry in world.Navy.Units)
+                {
+                    NavalUnitState vessel = entry.Value;
+                    if (!world.Units.TryGetValue(vessel.UnitId, out var unit))
+                    {
+                        Add(findings, "orphan_naval_unit",
+                            "Naval unit " + vessel.UnitId + " has no canonical UnitGroupState", true);
+                        continue;
+                    }
+
+                    if (unit.PolityId != vessel.PolityId)
+                    {
+                        Add(findings, "naval_polity_mismatch",
+                            "Naval unit " + vessel.UnitId + " polity differs from canonical state", true);
+                    }
+
+                    if (!world.Navy.Grid.Contains(vessel.Cell))
+                    {
+                        Add(findings, "naval_cell_out_of_range",
+                            "Naval unit " + vessel.UnitId + " cell " + vessel.Cell +
+                            " outside the WaterNavGrid", true);
+                    }
+
+                    if (vessel.EmbarkedUnitId != 0 && !world.Units.ContainsKey(vessel.EmbarkedUnitId))
+                    {
+                        Add(findings, "orphan_embarked_unit",
+                            "Naval unit " + vessel.UnitId + " embarks missing unit " +
+                            vessel.EmbarkedUnitId, true);
                     }
                 }
             }
