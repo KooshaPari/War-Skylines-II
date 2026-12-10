@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using Wsii.Civis.Core;
+using Wsii.Civis.Core.Air;
 
 namespace Wsii.Civis.Core.Tests
 {
@@ -25,6 +26,7 @@ namespace Wsii.Civis.Core.Tests
             TestBudgetApplyUpkeepBridge();
             TestLandCombatCore();
             _checks += NavalTests.Run();
+            TestAirCore();
 
             Console.WriteLine("PASS Wsii.Civis.Core.Tests checks=" + _checks);
             return 0;
@@ -967,6 +969,275 @@ namespace Wsii.Civis.Core.Tests
             world.AttachCombat(terrain, cover, store);
             var pv = PostLoadValidation.Validate(world, new WorldGrid(40, 40));
             Assert(!PostLoadValidation.HasErrors(pv), "combat-attached world passes post-load validation");
+        }
+
+        private static void TestAirCore()
+        {
+            // Slice-4 BDD: physical Airfield controls launch; IADS respects Neutral airspace.
+            var world = new CivisWorldState();
+            var store = new CivisStore(new CivisGoodsCatalog());
+            world.AttachCombat(new FlatTerrainHeightField(), new NoUrbanCoverSampler(), store);
+            var air = world.AttachAir();
+
+            world.Polities[1] = new PolityState
+            {
+                PolityId = 1, Name = "Baroness Vane", Type = PolityType.Lord, HqSiteId = 101
+            };
+            world.Polities[2] = new PolityState
+            {
+                PolityId = 2, Name = "Ironhand", Type = PolityType.Lord, HqSiteId = 102
+            };
+            world.Sites[100].Type = SiteType.Airfield;
+            world.Sites[100].SupplyLevelBp = CivisConstants.BasisPointsMax;
+            world.Sites[101] = new BaseSiteState
+            {
+                SiteId = 101, OwnerPolityId = 1, Type = SiteType.Fort,
+                Tile = new TileCoord(12, 11), SupplyLevelBp = CivisConstants.BasisPointsMax
+            };
+            world.Sites[102] = new BaseSiteState
+            {
+                SiteId = 102, OwnerPolityId = 2, Type = SiteType.Airfield,
+                Tile = new TileCoord(13, 11), HealthBp = CivisConstants.BasisPointsMax,
+                MaxHealth = 10000, SupplyLevelBp = CivisConstants.BasisPointsMax
+            };
+            world.Sites[103] = new BaseSiteState
+            {
+                SiteId = 103, OwnerPolityId = 2, Type = SiteType.FOB,
+                Tile = new TileCoord(13, 12), SupplyLevelBp = CivisConstants.BasisPointsMax
+            };
+            world.Ledger.Post("polity:1", "cash", "opening_equity", 1000000L, "air_fund", 0);
+            world.Ledger.Post("polity:2", "cash", "opening_equity", 1000000L, "air_fund", 0);
+
+            string owner0 = "polity:0";
+            store.Add(owner0, owner0, "site:100", "fuel", 40L, 500L, 0);
+            store.Add(owner0, owner0, "site:100", "air_munitions", 40L, 9000L, 0);
+            store.Add("polity:2", "polity:2", "site:102", "fuel", 40L, 500L, 0);
+            store.Add("polity:2", "polity:2", "site:102", "air_munitions", 40L, 9000L, 0);
+
+            air.AddAirfield(100);
+            air.AddAirfield(102);
+            air.AddSamBattery(9901, 103);
+            Assert(air.Airfields.Count == 2 && air.SamBatteries.Count == 1,
+                "airfield and FOB SAM batteries register as physical sites");
+
+            world.Units[6000] = new UnitGroupState
+            {
+                UnitId = 6000, PolityId = 0, Domain = Domain.Air, Class = UnitClass.CAS,
+                HomeSiteId = 100, Tile = new TileCoord(11, 11), Order = UnitOrder.CAS
+            };
+            world.Units[6001] = new UnitGroupState
+            {
+                UnitId = 6001, PolityId = 1, Domain = Domain.Air, Class = UnitClass.Recon,
+                HomeSiteId = 101, Tile = new TileCoord(12, 11), Order = UnitOrder.Recon
+            };
+            world.Units[6002] = new UnitGroupState
+            {
+                UnitId = 6002, PolityId = 2, Domain = Domain.Air, Class = UnitClass.Fighter,
+                HomeSiteId = 102, Tile = new TileCoord(13, 11), Order = UnitOrder.CAP
+            };
+            world.Units[6010] = new UnitGroupState
+            {
+                UnitId = 6010, PolityId = 2, Domain = Domain.Land, Class = UnitClass.Armor,
+                HomeSiteId = 103, Tile = new TileCoord(13, 12)
+            };
+            air.EnsureSortie(6000, UnitOrder.CAS);
+            air.EnsureSortie(6001, UnitOrder.Recon);
+            air.EnsureSortie(6002, UnitOrder.CAP);
+            AssertThrows<AirException>(() => air.EnsureSortie(6010),
+                "land units cannot become air sorties");
+
+            // Neutral-by-default: player IADS tracks but does not fire at Baroness Vane.
+            Assert(AirEngagementPolicy.Decide(world, 0, 1, 1) == AirRoeAction.Track,
+                "Cooperative neutral aircraft are tracked only");
+            Assert(AirEngagementPolicy.Decide(world, 0, 2, 1) == AirRoeAction.Track,
+                "no-relation polity is neutral by default");
+
+            // Destroyed/starved airfield stops sortie launches from that physical site.
+            world.Sites[102].HealthBp = 0;
+            AssertThrows<AirException>(() => air.Tick(2, new[]
+            {
+                new AirCommand { UnitId = 6002, Launch = true, Tick = 2 }
+            }), "destroyed airfield blocks launch");
+            world.Sites[102].HealthBp = CivisConstants.BasisPointsMax;
+            world.Sites[102].SupplyLevelBp = 0;
+            AssertThrows<AirException>(() => air.Tick(3, new[]
+            {
+                new AirCommand { UnitId = 6002, Launch = true, Tick = 3 }
+            }), "starved airfield blocks launch");
+            world.Sites[102].SupplyLevelBp = CivisConstants.BasisPointsMax;
+
+            long fuelBefore = store.Available("fuel", owner0, "site:100");
+            long ammoBefore = store.Available("air_munitions", owner0, "site:100");
+            long cashBefore = world.Ledger.Balance(owner0, "cash");
+            AirTickResult launch = air.Tick(4, new[]
+            {
+                new AirCommand
+                {
+                    UnitId = 6000, Mission = UnitOrder.CAS, Launch = true, Tick = 4,
+                    HasStation = true, StationCm = CombatPoint.FromTile(new TileCoord(13, 12)),
+                    TargetKind = AirTargetKind.GroundUnit, TargetUnitId = 6010
+                }
+            });
+            Assert(launch.Launches == 1 &&
+                (air.Sorties[6000].Phase == AirSortiePhase.Takeoff ||
+                 air.Sorties[6000].Phase == AirSortiePhase.Ingress),
+                "airfield launches a physical CAS sortie");
+            Assert(store.Available("fuel", owner0, "site:100") ==
+                    fuelBefore - AirConstants.FuelUnitsPerLaunch &&
+                store.Available("air_munitions", owner0, "site:100") ==
+                    ammoBefore - AirConstants.MunitionsPerLaunch,
+                "launch consumes FIFO fuel and air munitions");
+            Assert(world.Ledger.Balance(owner0, "cash") < cashBefore &&
+                world.Ledger.CheckBalanced().Count == 0,
+                "launch posts cost through the existing double-entry ledger");
+
+            // Neutral Recon is tracked and never fired upon even with a FOB SAM in range.
+            air.Sorties[6001].PositionCm = air.SamBatteries[9901].PositionCm;
+            air.Sorties[6001].Phase = AirSortiePhase.OnStation;
+            AirTickResult neutralTick = air.Tick(5);
+            Assert(neutralTick.SamShots == 0 && neutralTick.AirspaceWarnings == 0,
+                "faction-scoped SAM holds fire against Cooperative Recon");
+
+            // ActiveConflict: CAS engages armor, enemy FOB SAM fires back with ammo use.
+            world.GetOrCreateRelation(0, 2).State = DiplomaticState.ActiveConflict;
+            air.Sorties[6000].PositionCm = CombatPoint.FromTile(world.Units[6010].Tile);
+            air.Sorties[6000].Phase = AirSortiePhase.OnStation;
+            world.Units[6000].AmmoBp = CivisConstants.BasisPointsMax;
+            int armorHealth = world.Units[6010].HealthBp;
+            AirTickResult cas = air.Tick(8);
+            Assert(cas.CasStrikes == 1 && world.Units[6010].HealthBp < armorHealth,
+                "CAS damages hostile armor during ActiveConflict");
+            Assert(cas.SamShots >= 1 && air.SamBatteries[9901].AmmoBp < CivisConstants.BasisPointsMax,
+                "hostile FOB SAM fires back with physical ammo consumption");
+            Assert(air.Events.Exists(e => e.Type == "air.cm_decoy" || e.Type == "air.cm_failed"),
+                "SAM shot triggers deterministic countermeasure deployment");
+            Assert(AirEngagementPolicy.CountermeasureSucceeds(UnitClass.CAS, 8, 0) ==
+                AirEngagementPolicy.CountermeasureSucceeds(UnitClass.CAS, 8, 0),
+                "countermeasure roll is deterministic for the same tick");
+
+            // SEAD suppresses the FOB radar; Strike damages the enemy Airfield.
+            air.Sorties[6000].Mission = UnitOrder.SEAD;
+            air.Sorties[6000].TargetKind = AirTargetKind.SamBattery;
+            air.Sorties[6000].TargetId = 9901;
+            air.Sorties[6000].LastFireTick = -1L;
+            AirTickResult sead = air.Tick(10);
+            Assert(sead.SeadStrikes == 1 &&
+                air.SamBatteries[9901].RadarDownUntilTick >= 10L &&
+                !air.SamBatteries[9901].RadarActive(11L),
+                "SEAD suppresses enemy SAM radar");
+
+            air.Sorties[6000].Mission = UnitOrder.Strike;
+            air.Sorties[6000].TargetKind = AirTargetKind.BaseSite;
+            air.Sorties[6000].TargetId = 102;
+            air.Sorties[6000].PositionCm = CombatPoint.FromTile(world.Sites[102].Tile);
+            air.Sorties[6000].LastFireTick = -1L;
+            world.Units[6000].AmmoBp = CivisConstants.BasisPointsMax;
+            AirTickResult strike = air.Tick(20);
+            Assert(strike.SiteStrikes == 1 && world.Sites[102].HealthBp < world.Sites[102].MaxHealth,
+                "Strike damages hostile Airfield structure");
+            world.Sites[102].HealthBp = 0;
+            AssertThrows<AirException>(() => air.Tick(21, new[]
+            {
+                new AirCommand { UnitId = 6002, Launch = true, Tick = 21 }
+            }), "destroying an Airfield stops its future sorties");
+
+            // RTB/rearm: force an airborne sortie home, land, consume FIFO stock, ready again.
+            air.Sorties[6000].Phase = AirSortiePhase.OnStation;
+            world.Sites[102].HealthBp = CivisConstants.BasisPointsMax;
+            world.Units[6000].HealthBp = CivisConstants.BasisPointsMax;
+            long fuelBeforeRearm = store.Available("fuel", owner0, "site:100");
+            AirTickResult rtb = air.Tick(30, new[]
+            {
+                new AirCommand { UnitId = 6000, ForceRtb = true, Tick = 30 }
+            });
+            Assert(rtb.RtbOrders == 1 && air.Sorties[6000].Phase == AirSortiePhase.Rtb,
+                "ForceRtb redirects the aircraft to its physical home Airfield");
+            for (int tick = 31; tick <= 60; tick++) air.Tick(tick);
+            Assert(air.Sorties[6000].Phase == AirSortiePhase.ReadyOnPad &&
+                world.Units[6000].AmmoBp == CivisConstants.BasisPointsMax &&
+                world.Units[6000].SupplyBp == CivisConstants.BasisPointsMax &&
+                store.Available("fuel", owner0, "site:100") < fuelBeforeRearm,
+                "RTB lands and rearm physically consumes FIFO stock at the Airfield");
+
+            // Carrier CAP depends only on the ICarrierDeck-style interface.
+            var deck = new TestCarrierDeck(700u, 0u, new CombatPoint(9000000L, 0L));
+            world.Units[6005] = new UnitGroupState
+            {
+                UnitId = 6005, PolityId = 0, Domain = Domain.Air, Class = UnitClass.Fighter,
+                HomeSiteId = 100, Tile = new TileCoord(11, 11)
+            };
+            air.EnsureSortie(6005, UnitOrder.CAP);
+            air.AssignCarrier(6005, deck);
+            store.Add(owner0, owner0, "carrier:700", "fuel", 10L, 500L, 0);
+            store.Add(owner0, owner0, "carrier:700", "air_munitions", 10L, 9000L, 0);
+            AirTickResult capLaunch = air.Tick(61, new[]
+            {
+                new AirCommand { UnitId = 6005, Mission = UnitOrder.CAP, Launch = true, Tick = 61 }
+            }, deck);
+            Assert(capLaunch.Launches == 1 && air.Sorties[6005].IsCarrierBased &&
+                air.Sorties[6005].IsAirborne,
+                "carrier deck launches CAP through ICarrierDeck only");
+            AssertThrows<AirException>(() => air.AssignCarrier(6000,
+                new TestCarrierDeck(701u, 2u, new CombatPoint(0L, 0L))),
+                "carrier owned by another polity is rejected");
+
+            // ROE wrapper registration and deterministic save/load round-trip.
+            var sink = new RecordingRegistrationSink();
+            air.RegisterVendorApi(sink);
+            air.AirApi.RegisterSortie(6000, 1u);
+            Assert(sink.Threats >= 1 && air.AirApi.RegisteredDefenses >= 3,
+                "vendor-style registration sink receives threats and SAM defenses");
+
+            var save = new MemoryKeyedStream();
+            var writer = new KeyedBlockWriter();
+            writer.WriteBlock("air", air.SaveTo);
+            writer.FlushTo(save);
+            var restored = world.AttachAir();
+            var read = KeyedBlockReader.ReadFrom(save);
+            Assert(read.TryGetBlock("air", out var airBlock), "air save block written");
+            AirCombatSystem.LoadFrom(airBlock, restored);
+            Assert(restored.Sorties.Count == air.Sorties.Count &&
+                restored.SamBatteries.Count == air.SamBatteries.Count &&
+                restored.Events.Count == air.Events.Count,
+                "air save/load round-trips sorties, SAMs and events");
+
+            string checksum = world.ComputeStateChecksum();
+            var worldSave = new MemoryKeyedStream();
+            world.Save(worldSave);
+            worldSave.ResetForRead();
+            CivisWorldState loadedWorld = CivisWorldState.Load(worldSave);
+            Assert(loadedWorld.Air != null && loadedWorld.Air.Sorties.Count == air.Sorties.Count &&
+                string.Equals(checksum, loadedWorld.ComputeStateChecksum(), StringComparison.Ordinal),
+                "world checksum survives air serialization");
+        }
+
+        private sealed class TestCarrierDeck : ICarrierDeck
+        {
+            public uint UnitId { get; }
+            public uint OwnerPolityId { get; }
+            public CombatPoint DeckPositionCm { get; }
+            public bool CanLaunchAircraft { get; set; } = true;
+            public bool CanRecoverAircraft { get; set; } = true;
+
+            public TestCarrierDeck(uint unitId, uint owner, CombatPoint position)
+            {
+                UnitId = unitId;
+                OwnerPolityId = owner;
+                DeckPositionCm = position;
+            }
+        }
+
+        private sealed class RecordingRegistrationSink : IAirDefenseRegistrationSink
+        {
+            public int Threats;
+            public int Weapons;
+            public int Defenses;
+            public int Packages;
+
+            public void RegisterThreat(string threatId, uint ownerPolityId) { Threats++; }
+            public void RegisterWeapon(string weaponId, uint ownerPolityId) { Weapons++; }
+            public void RegisterDefense(string defenseId, uint siteId, uint ownerPolityId) { Defenses++; }
+            public void RegisterAttackPackage(string packageId, uint ownerPolityId) { Packages++; }
         }
 
         private sealed class StubTerrainSize : ITerrainWorldSize

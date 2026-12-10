@@ -137,6 +137,22 @@ namespace Wsii.Civis.Core
         /// Air (WBS 3.3) owns its own runtime; this lane only exposes basing/ROE hooks.</summary>
         public NavalCombatSystem Navy { get; private set; }
 
+        /// <summary>Optional WBS 3.3 air runtime, attached by the Mod or headless tests.</summary>
+        public Air.AirCombatSystem Air { get; private set; }
+
+        public Air.AirCombatSystem AttachAir(Air.ITerrainFlightAvoidance flight = null)
+        {
+            if (Inventory == null)
+            {
+                Inventory = new CivisStore(new CivisGoodsCatalog());
+            }
+            if (Air == null)
+            {
+                Air = new Air.AirCombatSystem(this, Inventory, Ledger, flight);
+            }
+            return Air;
+        }
+
         public LandCombatSystem AttachCombat(ITerrainHeightField terrain,
             IUrbanCoverSampler cover, CivisStore inventory)
         {
@@ -1109,6 +1125,10 @@ namespace Wsii.Civis.Core
             {
                 root.WriteBlock("navy", Navy.SaveTo);
             }
+            if (Air != null)
+            {
+                root.WriteBlock("air", Air.SaveTo);
+            }
 
             root.FlushTo(writer);
         }
@@ -1308,6 +1328,10 @@ namespace Wsii.Civis.Core
                 {
                     world.Navy = restoredNavy;
                 }
+            }
+            if (root.Contains("air") && root.TryGetBlock("air", out var airBlock))
+            {
+                global::Wsii.Civis.Core.Air.AirCombatSystem.LoadFrom(airBlock, world.AttachAir());
             }
 
             return world;
