@@ -197,6 +197,7 @@ namespace Wsii.Civis.Mod.TestBridge
                     "\"version\":\"0.1.0\",",
                     "\"sim_ticks\":", _simSystem.SimulationTicks.ToString(CultureInfo.InvariantCulture), ",",
                     "\"mod_end_ticks\":", _barrierSystem.ModificationEndTicks.ToString(CultureInfo.InvariantCulture), ",",
+                    "\"convoy_count\":", world.Convoys.Count.ToString(CultureInfo.InvariantCulture), ",",
                     "\"city_id\":\"", Escape(world.CityId), "\",",
                     "\"state_checksum\":\"", world.ComputeStateChecksum(), "\"}");
                 WriteJson(req.Context.Response, 200, json);
@@ -300,7 +301,12 @@ namespace Wsii.Civis.Mod.TestBridge
                 TileY = ExtractInt(json, "tile_y", 0),
                 AggressionBp = ExtractInt(json, "aggression_bp", 3000),
                 PrefabId = ExtractString(json, "prefab_id", "cs2:CityHall01"),
-                Name = ExtractString(json, "name", string.Empty)
+                Name = ExtractString(json, "name", string.Empty),
+                GoodId = ExtractString(json, "good_id", "food"),
+                Quantity = Math.Max(1, ExtractInt(json, "quantity", 20)),
+                DestSiteId = (uint)Math.Max(0, ExtractInt(json, "dest_site_id", 0)),
+                ConvoyId = (uint)Math.Max(0, ExtractInt(json, "convoy_id", 0)),
+                IsTradeConvoy = ExtractInt(json, "is_trade_convoy", 0) != 0
             };
 
             string actorKind = ExtractString(json, "kind", "god");

@@ -28,6 +28,7 @@ namespace Wsii.Civis.Core.Tests
             _checks += NavalTests.Run();
             TestAirCore();
             _checks += PlannerTests.Run();
+            _checks += FoldedSliceTests.Run();
 
             Console.WriteLine("PASS Wsii.Civis.Core.Tests checks=" + _checks);
             return 0;

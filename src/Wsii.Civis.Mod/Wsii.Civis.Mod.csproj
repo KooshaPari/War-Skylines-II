@@ -42,6 +42,7 @@
     <Reference Include="Colossal.IO.AssetDatabase"><HintPath>$(GameManaged)\Colossal.IO.AssetDatabase.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Colossal.Logging"><HintPath>$(GameManaged)\Colossal.Logging.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Colossal.Serialization.Entities"><HintPath>$(GameManaged)\Colossal.Serialization.Entities.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Colossal.UI.Binding"><HintPath>$(GameManaged)\Colossal.UI.Binding.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.CoreModule"><HintPath>$(GameManaged)\UnityEngine.CoreModule.dll</HintPath><Private>false</Private></Reference>
   </ItemGroup>
 

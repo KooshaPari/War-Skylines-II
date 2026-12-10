@@ -10,6 +10,8 @@ namespace Wsii.Civis.Mod.Systems
     /// Thin CS2 bridge for WBS 3.1. All tactical rules live in Wsii.Civis.Core; this class
     /// only samples CS2 terrain height to integer centimetres and runs the core tick from
     /// GameSimulation. If the terrain API is unavailable, the core uses its flat fallback.
+    /// It also advances standing Land units (RTB movement and rearm at HomeSite) folded in
+    /// from the main slice line, using the canonical core types.
     /// </summary>
     public sealed partial class CivisLandCombatSystem : GameSystemBase
     {
@@ -30,12 +32,51 @@ namespace Wsii.Civis.Mod.Systems
 
         protected override void OnUpdate()
         {
-            if (_sim == null || _sim.State == null || _sim.State.Combat == null)
+            if (_sim == null || _sim.State == null)
             {
                 return;
             }
 
-            _sim.State.Combat.Tick(_sim.SimulationTicks);
+            CivisWorldState world = _sim.State;
+            if (world.Combat != null)
+            {
+                world.Combat.Tick(_sim.SimulationTicks);
+            }
+
+            // Folded in from main slice-3: advance standing Land units toward HomeSite on RTB
+            // and rearm there using canonical WorldPosition/TileCoord state.
+            foreach (var unit in world.Units.Values)
+            {
+                if (unit.Domain != Domain.Land || unit.HealthBp <= 0)
+                {
+                    continue;
+                }
+
+                if (unit.Order == UnitOrder.RTB && world.Sites.TryGetValue(unit.HomeSiteId, out var home))
+                {
+                    // Canonical integer steering: Vec3 -> CombatPoint(cm) -> AdvanceTowards -> Vec3.
+                    var from = new CombatPoint(
+                        (long)Math.Round(unit.WorldPosition.X * 100.0, MidpointRounding.AwayFromZero),
+                        (long)Math.Round(unit.WorldPosition.Z * 100.0, MidpointRounding.AwayFromZero));
+                    var target = new CombatPoint(
+                        (long)Math.Round(home.WorldPosition.X * 100.0, MidpointRounding.AwayFromZero),
+                        (long)Math.Round(home.WorldPosition.Z * 100.0, MidpointRounding.AwayFromZero));
+                    var next = CombatMath.AdvanceTowards(from, target, maxStepCm: 2500L);
+                    unit.WorldPosition = new Vec3(next.XCm / 100f, unit.WorldPosition.Y, next.YCm / 100f);
+
+                    long dx = next.XCm - target.XCm;
+                    long dz = next.YCm - target.YCm;
+                    if ((dx * dx) + (dz * dz) <= 90000L * 9L)
+                    {
+                        unit.MoraleBp = ContractMath.Clamp(unit.MoraleBp + 500, 0, CivisConstants.BasisPointsMax);
+                        unit.AmmoBp = CivisConstants.BasisPointsMax;
+                        if (unit.MoraleBp >= 8000)
+                        {
+                            unit.Order = UnitOrder.Hold;
+                        }
+                    }
+                }
+            }
         }
 
         /// <summary>
