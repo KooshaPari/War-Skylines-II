@@ -1,0 +1,54 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <CsiiToolPath>$(CSII_TOOLPATH)</CsiiToolPath>
+    <CsiiToolPath Condition="'$(CsiiToolPath)' == ''">$([System.Environment]::GetEnvironmentVariable('CSII_TOOLPATH', 'EnvironmentVariableTarget.User'))</CsiiToolPath>
+  </PropertyGroup>
+
+  <Import Project="$(CsiiToolPath)\Mod.props" Condition="'$(CsiiToolPath)' != '' and Exists('$(CsiiToolPath)\Mod.props')" />
+
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <AssemblyName>WsiiCivis</AssemblyName>
+    <RootNamespace>Wsii.Civis.Mod</RootNamespace>
+    <OutputPath>..\..\artifacts\Civis\$(Configuration)\</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <Nullable>disable</Nullable>
+    <Deterministic>true</Deterministic>
+    <DebugType>none</DebugType>
+    <NuGetAudit>false</NuGetAudit>
+    <CivisCoreTfm>net48</CivisCoreTfm>
+    <EnableCivisBurst Condition="'$(EnableCivisBurst)' == ''">false</EnableCivisBurst>
+    <DefineConstants Condition="'$(EnableCivisBurst)' != 'true'">$(DefineConstants);UNITY_BURST_DISABLE_COMPILATION</DefineConstants>
+    <DefineConstants Condition="'$(EnableCivisBurst)' == 'true'">$(DefineConstants);ENABLE_BURST</DefineConstants>
+    <GameManaged Condition="'$(GameManaged)' == '' and '$(ManagedPath)' != ''">$(ManagedPath)</GameManaged>
+    <GameManaged Condition="'$(GameManaged)' == ''">C:\Program Files (x86)\Steam\steamapps\common\Cities Skylines II\Cities2_Data\Managed</GameManaged>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Wsii.Civis.Core\Wsii.Civis.Core.csproj">
+      <AdditionalProperties>CivisCoreTfm=net48</AdditionalProperties>
+    </ProjectReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="Game"><HintPath>$(GameManaged)\Game.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Unity.Entities"><HintPath>$(GameManaged)\Unity.Entities.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Unity.Collections"><HintPath>$(GameManaged)\Unity.Collections.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Unity.Mathematics"><HintPath>$(GameManaged)\Unity.Mathematics.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Colossal.Core"><HintPath>$(GameManaged)\Colossal.Core.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Colossal.Entities"><HintPath>$(GameManaged)\Colossal.Entities.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Colossal.IO.AssetDatabase"><HintPath>$(GameManaged)\Colossal.IO.AssetDatabase.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Colossal.Logging"><HintPath>$(GameManaged)\Colossal.Logging.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Colossal.Serialization.Entities"><HintPath>$(GameManaged)\Colossal.Serialization.Entities.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.CoreModule"><HintPath>$(GameManaged)\UnityEngine.CoreModule.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="mod.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <Import Project="$(CsiiToolPath)\Mod.targets" Condition="'$(CsiiToolPath)' != '' and Exists('$(CsiiToolPath)\Mod.targets')" />
+
+</Project>
