@@ -1,0 +1,371 @@
+using System;
+using System.IO;
+using Wsii.Civis.Core;
+
+namespace Wsii.Civis.Core.Tests
+{
+    public static class Program
+    {
+        private static int _checks;
+
+        public static int Main()
+        {
+            TestPolityPairAndDiplomaticRules();
+            TestLedgerInvariantsAndRejections();
+            TestCommandLedgerIdempotency();
+            TestWorldStateCoexistenceWhisperPeaceRebellionAndBreach();
+            TestKeyedSerializationRoundTripAndStrictMode();
+
+            Console.WriteLine("PASS Wsii.Civis.Core.Tests checks=" + _checks);
+            return 0;
+        }
+
+        private static void Assert(bool condition, string message)
+        {
+            _checks++;
+            if (!condition)
+            {
+                throw new InvalidOperationException("ASSERTION FAILED: " + message);
+            }
+        }
+
+        private static void AssertThrows<TException>(Action action, string message) where TException : Exception
+        {
+            _checks++;
+            try
+            {
+                action();
+            }
+            catch (TException)
+            {
+                return;
+            }
+
+            throw new InvalidOperationException("EXPECTED " + typeof(TException).Name + ": " + message);
+        }
+
+        private static void TestPolityPairAndDiplomaticRules()
+        {
+            var p1 = new PolityPair(5, 1);
+            var p2 = new PolityPair(1, 5);
+            Assert(p1.Lo == 1 && p1.Hi == 5, "PolityPair orders Lo < Hi");
+            Assert(p1.Equals(p2), "PolityPair equality is symmetric");
+            Assert(p1.Contains(5) && !p1.Contains(2), "PolityPair Contains");
+            AssertThrows<ArgumentException>(() => _ = new PolityPair(3, 3), "PolityPair rejects self-pair");
+
+            Assert(DiplomaticStateRules.TradeAvailabilityMilli(DiplomaticState.Cooperative) == 1000, "Cooperative trade milli 1000");
+            Assert(DiplomaticStateRules.TradeAvailabilityMilli(DiplomaticState.ActiveConflict) == 0, "ActiveConflict trade milli 0");
+            Assert(DiplomaticStateRules.HoldsFire(DiplomaticState.Cooperative), "Cooperative holds fire");
+            Assert(DiplomaticStateRules.HoldsFire(DiplomaticState.Strained), "Strained holds fire");
+            Assert(!DiplomaticStateRules.HoldsFire(DiplomaticState.ActiveConflict), "ActiveConflict opens fire");
+        }
+
+        private static void TestLedgerInvariantsAndRejections()
+        {
+            var ledger = new CivisLedger();
+            ledger.Post("polity:0", "cash", "opening_equity", 10000, "init", 0);
+            ledger.Post("polity:0", "escrow", "cash", 2500, "convoy_escrow", 1);
+            ledger.AssertInvariants();
+
+            Assert(ledger.Balance("polity:0", "cash") == 7500, "Cash reduced by escrow");
+            Assert(ledger.Balance("polity:0", "escrow") == 2500, "Escrow held positive");
+            Assert(ledger.OwnerTotal("polity:0") == 0, "Zero-sum holds per owner");
+
+            AssertThrows<LedgerException>(
+                () => ledger.Post("polity:0", "expense", "cash", 99999, "overdraft", 2),
+                "Overdrafting cash asset rejected");
+            AssertThrows<LedgerException>(
+                () => ledger.Post("polity:0", "cash", "opening_equity", 0, "zero", 2),
+                "Non-positive posting rejected");
+            AssertThrows<LedgerException>(
+                () => ledger.Post("polity:0", "crypto_magic", "cash", 10, "unknown", 2),
+                "Unknown account rejected");
+        }
+
+        private static void TestCommandLedgerIdempotency()
+        {
+            var ledger = new CivisCommandLedger();
+
+            var valid = new CivisCommandEnvelope
+            {
+                CommandId = "cmd-1",
+                Type = "god.spawn_polity",
+                ExpectedRevision = 0,
+                RequestedTick = 0,
+                SourcePolityId = 1,
+                TileX = 4,
+                TileY = 4
+            };
+            var r1 = ledger.Admit(valid, 0);
+            Assert(r1.Status == CommandAdmissionStatus.Accepted && ledger.Revision == 1, "First command accepted");
+
+            var replay = new CivisCommandEnvelope
+            {
+                CommandId = "cmd-1",
+                Type = "god.spawn_polity",
+                ExpectedRevision = 0,
+                RequestedTick = 0,
+                SourcePolityId = 1,
+                TileX = 4,
+                TileY = 4
+            };
+            var r2 = ledger.Admit(replay, 0);
+            Assert(r2.Status == CommandAdmissionStatus.Replayed && r2.Reason == "duplicate-id", "Exact duplicate replays");
+
+            var conflict = new CivisCommandEnvelope
+            {
+                CommandId = "cmd-1",
+                Type = "god.spawn_polity",
+                ExpectedRevision = 1,
+                RequestedTick = 0,
+                SourcePolityId = 1,
+                TileX = 9,
+                TileY = 9
+            };
+            var r3 = ledger.Admit(conflict, 0);
+            Assert(r3.Status == CommandAdmissionStatus.Rejected && r3.Reason == "payload-conflict:cmd-1", "Payload conflict rejected");
+
+            var stale = new CivisCommandEnvelope
+            {
+                CommandId = "cmd-2",
+                Type = "god.whisper_of_war",
+                ExpectedRevision = 0,
+                RequestedTick = 0
+            };
+            var r4 = ledger.Admit(stale, 0);
+            Assert(r4.Status == CommandAdmissionStatus.Rejected && r4.Reason.StartsWith("stale-revision:", StringComparison.Ordinal), "Stale revision rejected");
+
+            var pastTick = new CivisCommandEnvelope
+            {
+                CommandId = "cmd-3",
+                Type = "god.whisper_of_war",
+                ExpectedRevision = 1,
+                RequestedTick = 2
+            };
+            var r5 = ledger.Admit(pastTick, 5);
+            Assert(r5.Status == CommandAdmissionStatus.Rejected && r5.Reason.StartsWith("past-tick:", StringComparison.Ordinal), "Past tick rejected");
+
+            var badType = new CivisCommandEnvelope
+            {
+                CommandId = "cmd-4",
+                Type = "teleport.wave",
+                ExpectedRevision = 1,
+                RequestedTick = 5
+            };
+            var r6 = ledger.Admit(badType, 5);
+            Assert(r6.Status == CommandAdmissionStatus.Rejected && r6.Reason.StartsWith("unsupported-type:", StringComparison.Ordinal), "Unsupported type rejected");
+
+            var missingId = new CivisCommandEnvelope
+            {
+                CommandId = "",
+                Type = "god.whisper_of_war",
+                ExpectedRevision = 1,
+                RequestedTick = 5
+            };
+            var r7 = ledger.Admit(missingId, 5);
+            Assert(r7.Status == CommandAdmissionStatus.Rejected && r7.Reason == "missing-id", "Missing ID rejected");
+        }
+
+        private static void TestWorldStateCoexistenceWhisperPeaceRebellionAndBreach()
+        {
+            var world = new CivisWorldState();
+            Assert(world.Polities.ContainsKey(0), "Player polity seeded");
+
+            // Spawn Baroness Vane (1) and Archduke Kael (2) neutral-by-default
+            Assert(world.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "spawn-1",
+                Type = "god.spawn_polity",
+                ExpectedRevision = world.Commands.Revision,
+                SourcePolityId = 1,
+                Name = "Baroness Vane",
+                PolityType = PolityType.Lord,
+                TileX = 4,
+                TileY = 4
+            }).Status == CommandAdmissionStatus.Accepted, "Spawn Lord 1");
+
+            Assert(world.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "spawn-2",
+                Type = "god.spawn_polity",
+                ExpectedRevision = world.Commands.Revision,
+                SourcePolityId = 2,
+                Name = "Archduke Kael",
+                PolityType = PolityType.Lord,
+                TileX = 18,
+                TileY = 18
+            }).Status == CommandAdmissionStatus.Accepted, "Spawn Lord 2");
+
+            var rel01 = world.GetOrCreateRelation(0, 1);
+            var rel12 = world.GetOrCreateRelation(1, 2);
+            Assert(rel01.State == DiplomaticState.Cooperative && rel01.Standing == 0, "Lord 1 spawns Cooperative standing 0");
+            Assert(rel12.State == DiplomaticState.Cooperative && rel12.Standing == 0, "Lord 1 vs Lord 2 starts Cooperative standing 0");
+
+            // Spawn combat unit for Lord 1 with AttackMove
+            Assert(world.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "unit-1",
+                Type = "god.spawn_unit",
+                ExpectedRevision = world.Commands.Revision,
+                SourcePolityId = 1,
+                UnitId = 5001,
+                UnitClass = UnitClass.Infantry,
+                Order = UnitOrder.AttackMove
+            }).Status == CommandAdmissionStatus.Accepted, "Spawn unit for Lord 1");
+
+            // WhisperOfWar between Lord 1 and Lord 2
+            Assert(world.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "whisper-1-2",
+                Type = "god.whisper_of_war",
+                ExpectedRevision = world.Commands.Revision,
+                SourcePolityId = 1,
+                TargetPolityId = 2,
+                WarGoalType = WarGoalType.AnnexTile
+            }).Status == CommandAdmissionStatus.Accepted, "WhisperOfWar 1->2");
+
+            Assert(rel12.State == DiplomaticState.ActiveConflict && rel12.ActiveCasusBelli == CasusBelli.GodIntervention, "WhisperOfWar activates conflict");
+
+            // ForcePeace reverts relation to Cooperative and active combat units to RTB
+            Assert(world.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "peace-1-2",
+                Type = "god.force_peace",
+                ExpectedRevision = world.Commands.Revision,
+                SourcePolityId = 1,
+                TargetPolityId = 2
+            }).Status == CommandAdmissionStatus.Accepted, "ForcePeace 1-2");
+
+            Assert(rel12.State == DiplomaticState.Cooperative && rel12.Standing >= 200, "ForcePeace restores Cooperative >= 200");
+            Assert(world.Units[5001].Order == UnitOrder.RTB, "ForcePeace reverts active combat orders to RTB");
+
+            // TriggerRebellion splits outer FOB into new LocalFaction in ActiveConflict
+            Assert(world.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "place-fob",
+                Type = "god.place_base_site",
+                ExpectedRevision = world.Commands.Revision,
+                SourcePolityId = 2,
+                SiteId = 250,
+                SiteType = SiteType.FOB,
+                Name = "Kael Outer FOB",
+                TileX = 16,
+                TileY = 16
+            }).Status == CommandAdmissionStatus.Accepted, "Place outer FOB for Lord 2");
+
+            Assert(world.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "rebel-fob",
+                Type = "god.trigger_rebellion",
+                ExpectedRevision = world.Commands.Revision,
+                SiteId = 250
+            }).Status == CommandAdmissionStatus.Accepted, "TriggerRebellion on FOB 250");
+
+            uint rebelId = world.Sites[250].OwnerPolityId;
+            Assert(rebelId != 2 && world.Polities[rebelId].Type == PolityType.LocalFaction, "FOB transfers to new LocalFaction");
+            Assert(world.GetOrCreateRelation(2, rebelId).State == DiplomaticState.ActiveConflict, "Rebel faction starts at war with former owner");
+
+            // NonAggression treaty breach triggers -500 standing penalty and Broken treaty
+            Assert(world.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "nap-0-1",
+                Type = "diplomacy.propose_treaty",
+                ExpectedRevision = world.Commands.Revision,
+                SourcePolityId = 0,
+                TargetPolityId = 1,
+                TreatyType = TreatyType.NonAggression
+            }).Status == CommandAdmissionStatus.Accepted, "Sign NonAggression 0-1");
+
+            int legBefore = world.Polities[0].LegitimacyMilli;
+            Assert(world.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "breach-0-1",
+                Type = "diplomacy.declare_war",
+                ExpectedRevision = world.Commands.Revision,
+                SourcePolityId = 0,
+                TargetPolityId = 1
+            }).Status == CommandAdmissionStatus.Accepted, "Breach NonAggression treaty");
+
+            Assert(rel01.Standing == CivisConstants.BreachReputationPenalty, "Treaty breach applies -500 standing penalty");
+            Assert(rel01.Treaties[0].Status == TreatyStatus.Broken, "Breached treaty marked Broken");
+            Assert(world.Polities[0].LegitimacyMilli < legBefore, "Breach reduces initiator legitimacy");
+            world.Ledger.AssertInvariants();
+        }
+
+        private static void TestKeyedSerializationRoundTripAndStrictMode()
+        {
+            var world = new CivisWorldState();
+            world.CurrentTick = 42;
+            world.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "rt-spawn-1",
+                Type = "god.spawn_polity",
+                ExpectedRevision = 0,
+                RequestedTick = 42,
+                SourcePolityId = 1,
+                Name = "Vane",
+                PolityType = PolityType.Lord,
+                TileX = 4,
+                TileY = 4
+            });
+            world.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "rt-war-0-1",
+                Type = "god.whisper_of_war",
+                ExpectedRevision = 1,
+                RequestedTick = 42,
+                SourcePolityId = 0,
+                TargetPolityId = 1
+            });
+
+            string checksumBefore = world.ComputeStateChecksum();
+            bool prevStrict = KeyedCodec.StrictTagMismatch;
+            try
+            {
+                KeyedCodec.StrictTagMismatch = true;
+                using (var stream = new MemoryKeyedStream())
+                {
+                    world.Save(stream);
+                    stream.ResetForRead();
+                    CivisWorldState restored = CivisWorldState.Load(stream);
+                    string checksumAfter = restored.ComputeStateChecksum();
+                    Assert(string.Equals(checksumBefore, checksumAfter, StringComparison.Ordinal), "Save/Load preserves exact SHA-256 checksum");
+                    Assert(restored.Commands.Revision == 2, "Restored CommandLedger revision");
+                    Assert(restored.GetOrCreateRelation(0, 1).State == DiplomaticState.ActiveConflict, "Restored conflict state");
+                }
+
+                // Version mismatch throws loudly
+                using (var badVerStream = new MemoryKeyedStream())
+                {
+                    var badBlock = new KeyedBlockWriter();
+                    badBlock.WriteInt32(CivisConstants.RootVersionKey, 999);
+                    badBlock.FlushTo(badVerStream);
+                    badVerStream.ResetForRead();
+                    AssertThrows<InvalidOperationException>(() => CivisWorldState.Load(badVerStream), "Bad save version throws");
+                }
+
+                // StrictTagMismatch throws on type drift; non-strict skips and returns fallback
+                using (var driftStream = new MemoryKeyedStream())
+                {
+                    var writer = new KeyedBlockWriter();
+                    writer.WriteFloat32("treasury", 123.5f);
+                    writer.WriteString("unknown_future_field", "ignored");
+                    writer.FlushTo(driftStream);
+
+                    driftStream.ResetForRead();
+                    var strictBlock = KeyedBlockReader.ReadFrom(driftStream);
+                    AssertThrows<InvalidDataException>(() => strictBlock.TryGetInt64("treasury", out _), "StrictTagMismatch catches F32->I64 drift");
+
+                    KeyedCodec.StrictTagMismatch = false;
+                    driftStream.ResetForRead();
+                    var lenientBlock = KeyedBlockReader.ReadFrom(driftStream);
+                    Assert(lenientBlock.GetInt64("treasury", 77) == 77, "Lenient mode falls back safely on drifted tag");
+                }
+            }
+            finally
+            {
+                KeyedCodec.StrictTagMismatch = prevStrict;
+            }
+        }
+    }
+}

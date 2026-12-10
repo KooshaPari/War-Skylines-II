@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework Condition="'$(CivisCoreTfm)' != ''">$(CivisCoreTfm)</TargetFramework>
+    <TargetFrameworks Condition="'$(CivisCoreTfm)' == ''">net8.0;net48</TargetFrameworks>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <Deterministic>true</Deterministic>
+    <NuGetAudit>false</NuGetAudit>
+    <AssemblyName>Wsii.Civis.Core</AssemblyName>
+    <RootNamespace>Wsii.Civis.Core</RootNamespace>
+  </PropertyGroup>
+
+</Project>
