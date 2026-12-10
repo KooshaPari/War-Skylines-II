@@ -105,6 +105,40 @@ namespace Wsii.Civis.Core
                 }
             }
 
+            if (world.Combat != null)
+            {
+                foreach (var entry in world.Combat.Units)
+                {
+                    CombatUnitState tech = entry.Value;
+                    if (!world.Units.TryGetValue(tech.UnitId, out var unit))
+                    {
+                        Add(findings, "orphan_combat_unit",
+                            "Combat unit " + tech.UnitId + " has no canonical UnitGroupState", true);
+                        continue;
+                    }
+
+                    if (unit.PolityId != tech.PolityId)
+                    {
+                        Add(findings, "combat_polity_mismatch",
+                            "Combat unit " + tech.UnitId + " polity differs from canonical state", true);
+                    }
+
+                    if (tech.HullConfigured && !tech.Hull.IsInitialized)
+                    {
+                        Add(findings, "combat_hull_missing",
+                            "Combat unit " + tech.UnitId + " has an uninitialized hull", true);
+                    }
+
+                    if (tech.CaptureTargetSiteId != 0 &&
+                        !world.Sites.ContainsKey(tech.CaptureTargetSiteId))
+                    {
+                        Add(findings, "orphan_capture_site",
+                            "Combat unit " + tech.UnitId + " targets missing site " +
+                            tech.CaptureTargetSiteId, true);
+                    }
+                }
+            }
+
             return findings;
         }
 

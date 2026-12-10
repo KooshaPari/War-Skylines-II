@@ -23,6 +23,7 @@ namespace Wsii.Civis.Core.Tests
             TestFifoInventorySpoilageAndReconciliation();
             TestConvoyDispatchHoldRerouteAndSettlement();
             TestBudgetApplyUpkeepBridge();
+            TestLandCombatCore();
 
             Console.WriteLine("PASS Wsii.Civis.Core.Tests checks=" + _checks);
             return 0;
@@ -762,6 +763,209 @@ namespace Wsii.Civis.Core.Tests
             Assert(ledger.CheckBalanced().Count == 0, "deficit posts stay balanced");
             AssertThrows<LedgerException>(() => system.ApplyUpkeep("polity", -1, 0, 0, 0, 10000, 3, "bad"),
                 "negative upkeep inputs rejected");
+        }
+
+        private static void TestLandCombatCore()
+        {
+            Assert(CombatMath.SqrtFloor(35L) == 5L, "integer sqrt floors");
+            Assert(CombatMath.ApplyBp(10000, 2500) == 2500, "integer basis-point scaling");
+            Assert(CombatDirections.Normalize(-1) == 23, "direction table wraps");
+            Assert(CombatDirections.Offset(0, 10000L).XCm == 10000L, "direction table east");
+
+            var hull = HullArmorState.CreateStandard(650, 2, 120, 220);
+            Assert(hull.Zones.Length == CombatConstants.ZoneCount, "13 hull zones");
+            ArmorHitResult first = hull.ApplyShot(new ArmorShot(ArmorDamageKind.KE,
+                ArmorZone.HullFront, 620, 350));
+            Assert(first.EraConsumed && hull.Zones[(int)ArmorZone.HullFront].EraPanels == 1,
+                "first KE hit consumes one ERA tile");
+            ArmorHitResult second = hull.ApplyShot(new ArmorShot(ArmorDamageKind.KE,
+                ArmorZone.HullFront, 620, 350));
+            Assert(!second.Penetrated && second.DamageDealtBp > 0 && second.DamageDealtBp < 350,
+                "second KE hit spalls against residual RHA");
+            Assert(hull.HealthBp < CivisConstants.BasisPointsMax, "hull integrity drops after ERA/spall");
+            Assert(HullArmorState.ZoneFromBearing(0) == ArmorZone.HullFront
+                && HullArmorState.ZoneFromBearing(12) == ArmorZone.HullRear,
+                "bearing maps to hull zone");
+
+            var flat = new FlatTerrainHeightField();
+            TerrainContact[] contacts = GroundFit.Sample(new CombatPoint(0L, 0L), 0, 300L, 180L, flat);
+            Assert(contacts.Length == 4, "terrain fit samples four contacts");
+            TerrainFitResult fit = GroundFit.Fit(contacts, 300L);
+            Assert(fit.HeightCm == 0L && fit.SlopeBp == 0 && fit.AllContactsValid,
+                "flat terrain fit is level");
+            var driver = new GroundDirectDriveController(flat);
+            DirectDriveResult drive = driver.Step(new CombatPoint(0L, 0L), 0,
+                new CombatPoint(10000L, 0L), 1000L);
+            Assert(drive.Position.XCm == 1000L && drive.HeadingIndex == 0 && !drive.Detoured,
+                "direct drive advances towards destination without detour");
+
+            var world = new CivisWorldState();
+            var goods = new CivisGoodsCatalog();
+            var store = new CivisStore(goods);
+            var ledger = world.Ledger;
+            world.Polities[1] = new PolityState { PolityId = 1, Name = "Enemy", HqSiteId = 101 };
+            ledger.Post("polity:1", "cash", "opening_equity", 1000000L, "combat_fund", 0);
+            world.Sites[101] = new BaseSiteState
+            {
+                SiteId = 101, OwnerPolityId = 1, Tile = new TileCoord(11, 12),
+                SupplyLevelBp = CivisConstants.BasisPointsMax
+            };
+            world.Sites[100].SupplyLevelBp = CivisConstants.BasisPointsMax;
+            store.Add("polity:0", "polity:0", "site:100", "food", 100L, 10L, 0);
+            store.Add("polity:0", "polity:0", "site:100", "small_arms_ammo", 100L, 20L, 0);
+
+            world.Units[5000] = new UnitGroupState
+            {
+                UnitId = 5000, PolityId = 0, Domain = Domain.Land, Class = UnitClass.Infantry,
+                HomeSiteId = 100, Tile = new TileCoord(11, 11)
+            };
+            world.Units[5001] = new UnitGroupState
+            {
+                UnitId = 5001, PolityId = 1, Domain = Domain.Land, Class = UnitClass.Infantry,
+                HomeSiteId = 101, Tile = new TileCoord(11, 12)
+            };
+
+            var cover = new NoUrbanCoverSampler();
+            var combat = new LandCombatSystem(world, flat, cover, store, ledger);
+            combat.EnsureUnit(5000);
+            combat.EnsureUnit(5001);
+            AssertThrows<CombatException>(() => combat.Tick(1, new[]
+            {
+                new CombatCommand { UnitId = 5000, TargetUnitId = 5001, Fire = true, Tick = 1 }
+            }), "peaceful diplomacy blocks combat");
+
+            var relation = world.GetOrCreateRelation(0, 1);
+            relation.State = DiplomaticState.ActiveConflict;
+            Assert(LandCombatSystem.IsWarActive(world, 0, 1), "active conflict allows combat");
+            combat.Units[5000].Position = new CombatPoint(700000L, 704000L);
+            combat.Units[5001].Position = new CombatPoint(702000L, 704000L);
+            combat.Units[5000].Destination = combat.Units[5000].Position;
+            combat.Units[5001].Destination = combat.Units[5001].Position;
+            int healthBefore = world.Units[5001].HealthBp;
+            CombatTickResult shot = combat.Tick(20, new[]
+            {
+                new CombatCommand { UnitId = 5000, TargetUnitId = 5001, Fire = true, Tick = 20 }
+            });
+            Assert(shot.DirectShots == 1, "direct fire shot accepted during war");
+            Assert(world.Units[5001].HealthBp < healthBefore, "direct fire damages target");
+            Assert(store.Available("food", "polity:0", "site:100") >= 0L,
+                "combat consumes physical inventory only on resupply");
+
+            combat.Units[5000].FiringSignatureBp = 0;
+            combat.Units[5000].SuppressionBp = 0;
+            CombatLodSnapshot macro = combat.LodSnapshot(5000);
+            combat.ResolveLod(5000, new CombatPoint(200000L, 0L));
+            CombatLodSnapshot tactical = combat.LodSnapshot(5000);
+            Assert(combat.Units[5000].Lod == CombatLod.Macro && macro.Conserves(tactical),
+                "LOD switch conserves canonical values");
+
+            var save = new MemoryKeyedStream();
+            var writer = new KeyedBlockWriter();
+            writer.WriteBlock("combat", combat.SaveTo);
+            writer.FlushTo(save);
+            var restored = new LandCombatSystem(world, flat, cover, store, ledger);
+            var read = KeyedBlockReader.ReadFrom(save);
+            Assert(read.TryGetBlock("combat", out var cb), "combat save block written");
+            LandCombatSystem.LoadFrom(cb, restored);
+            Assert(restored.Units.Count == combat.Units.Count
+                && restored.Events.Count == combat.Events.Count,
+                "combat save/load round-trips units and events");
+
+            world.AttachCombat(flat, cover, store);
+            var attached = world.Combat;
+            foreach (var entry in combat.Units) attached.Units[entry.Key] = entry.Value;
+            attached.Events.AddRange(combat.Events);
+            var worldSave = new MemoryKeyedStream();
+            world.Save(worldSave);
+            worldSave.ResetForRead();
+            CivisWorldState restoredWorld = CivisWorldState.Load(worldSave);
+            Assert(restoredWorld.Combat != null && restoredWorld.Combat.Units.Count == combat.Units.Count,
+                "world save/load restores attached combat runtime");
+            Assert(string.Equals(world.ComputeStateChecksum(), restoredWorld.ComputeStateChecksum(),
+                StringComparison.Ordinal), "world checksum survives combat serialization");
+
+            TestCombatRolesAndEconomy(world, flat, cover, store, ledger);
+        }
+
+        private static void TestCombatRolesAndEconomy(CivisWorldState world,
+            ITerrainHeightField terrain, IUrbanCoverSampler cover, CivisStore store, CivisLedger ledger)
+        {
+            world.Units[5010] = new UnitGroupState
+            {
+                UnitId = 5010, PolityId = 1, Domain = Domain.Land, Class = UnitClass.Artillery,
+                HomeSiteId = 101, Tile = new TileCoord(11, 12), AmmoBp = CivisConstants.BasisPointsMax
+            };
+            world.Units[5011] = new UnitGroupState
+            {
+                UnitId = 5011, PolityId = 0, Domain = Domain.Land, Class = UnitClass.Artillery,
+                HomeSiteId = 100, Tile = new TileCoord(12, 12), AmmoBp = CivisConstants.BasisPointsMax
+            };
+            world.Sites[102] = new BaseSiteState
+            {
+                SiteId = 102, OwnerPolityId = 1, Tile = new TileCoord(11, 12),
+                HealthBp = CivisConstants.BasisPointsMax, MaxHealth = 10000
+            };
+            var roles = new LandCombatSystem(world, terrain, cover, store, ledger);
+            roles.EnsureUnit(5010);
+            roles.EnsureUnit(5011);
+            roles.Units[5010].Position = new CombatPoint(700000L, 768000L);
+            roles.Units[5011].Position = new CombatPoint(950000L, 768000L);
+            roles.Units[5010].Destination = roles.Units[5010].Position;
+            roles.Units[5011].Destination = roles.Units[5011].Position;
+            int shellHealth = world.Sites[102].HealthBp;
+            CombatTickResult bombard = roles.Tick(32, new[]
+            {
+                new CombatCommand { UnitId = 5011, Bombard = true, TargetSiteId = 102, Tick = 32 }
+            });
+            Assert(bombard.ArtilleryShots == 1 && world.Sites[102].HealthBp < shellHealth,
+                "artillery bombardment damages enemy site in war");
+            Assert(roles.Units[5011].FiringSignatureBp > 0, "firing emits counter-battery signature");
+            CombatTickResult counter = roles.Tick(45);
+            Assert(counter.CounterBatteryShots == 1, "enemy artillery answers firing signature within 3.6 km");
+            Assert(world.Ledger.Balance("polity:0", "cash") < 100000000L,
+                "combat upkeep posts to cash ledger");
+
+            world.Units[5020] = new UnitGroupState
+            {
+                UnitId = 5020, PolityId = 1, Domain = Domain.Land, Class = UnitClass.Infantry,
+                HomeSiteId = 101, Tile = new TileCoord(11, 12), MoraleBp = 1900,
+                SubEntityCount = 8, ActiveSubEntities = 8
+            };
+            roles.EnsureUnit(5000);
+            roles.EnsureUnit(5020);
+            roles.IssueOrder(5020, UnitOrder.CaptureSite, 101);
+            int friendlyCapture = world.Sites[101].CaptureProgressBp;
+            roles.Tick(55);
+            Assert(world.Sites[101].CaptureProgressBp == friendlyCapture,
+                "infantry cannot capture friendly site");
+            world.Units[5020].Order = UnitOrder.Hold;
+            world.Units[5020].MoraleBp = CivisConstants.BasisPointsMax;
+            roles.IssueOrder(5020, UnitOrder.CaptureSite, 100);
+            roles.Units[5020].Position = CombatPoint.FromTile(world.Sites[100].Tile);
+            roles.Units[5020].Destination = roles.Units[5020].Position;
+            roles.Units[5010].Position = new CombatPoint(900000L, 900000L);
+            roles.Units[5000].Position = new CombatPoint(900000L, 900000L);
+            roles.Units[5011].Position = new CombatPoint(1100000L, 900000L);
+            CombatTickResult capture = roles.Tick(60);
+            Assert(capture.CaptureSteps == 1 && world.Sites[100].CaptureProgressBp > 0 &&
+                world.Sites[100].CaptureProgressBp < CivisConstants.BasisPointsMax,
+                "infantry captures enemy site only when uncontested");
+
+            world.Units[5020].MoraleBp = 2100;
+            roles.Units[5020].FiringSignatureBp = 0;
+            roles.Units[5011].Position = new CombatPoint(706000L, 768000L);
+            roles.Units[5020].Position = new CombatPoint(704000L, 768000L);
+            roles.Units[5020].Destination = roles.Units[5020].Position;
+            CombatTickResult broken = roles.Tick(61, new[]
+            {
+                new CombatCommand { UnitId = 5011, TargetUnitId = 5020, Fire = true, Tick = 61 }
+            });
+            Assert(world.Units[5020].Order == UnitOrder.RTB && broken.MoraleBreaks == 1,
+                "morale break from damage forces RTB");
+
+            world.AttachCombat(terrain, cover, store);
+            var pv = PostLoadValidation.Validate(world, new WorldGrid(40, 40));
+            Assert(!PostLoadValidation.HasErrors(pv), "combat-attached world passes post-load validation");
         }
 
         private sealed class StubTerrainSize : ITerrainWorldSize

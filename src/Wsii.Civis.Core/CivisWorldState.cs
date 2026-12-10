@@ -126,6 +126,20 @@ namespace Wsii.Civis.Core
         public readonly CivisLedger Ledger = new CivisLedger();
         public readonly CivisCommandLedger Commands = new CivisCommandLedger();
 
+        /// <summary>Optional WBS 3.1 combat runtime. The Mod host attaches real terrain/cover
+        /// adapters; headless tests use the deterministic defaults from Load().</summary>
+        public LandCombatSystem Combat { get; private set; }
+        public CivisStore Inventory { get; private set; }
+
+        public LandCombatSystem AttachCombat(ITerrainHeightField terrain,
+            IUrbanCoverSampler cover, CivisStore inventory)
+        {
+            Inventory = inventory ?? new CivisStore(new CivisGoodsCatalog());
+            Combat = new LandCombatSystem(this, terrain ?? new FlatTerrainHeightField(),
+                cover ?? new NoUrbanCoverSampler(), Inventory, Ledger);
+            return Combat;
+        }
+
         public CivisWorldState()
         {
             EnsurePlayerPolitySeeded();
@@ -1073,6 +1087,11 @@ namespace Wsii.Civis.Core
                 });
             }
 
+            if (Combat != null)
+            {
+                root.WriteBlock("combat", Combat.SaveTo);
+            }
+
             root.FlushTo(writer);
         }
 
@@ -1255,6 +1274,14 @@ namespace Wsii.Civis.Core
             }
 
             world.Ledger.AssertInvariants();
+
+            if (root.Contains("combat") && root.TryGetBlock("combat", out var combatBlock))
+            {
+                world.AttachCombat(new FlatTerrainHeightField(), new NoUrbanCoverSampler(),
+                    new CivisStore(new CivisGoodsCatalog()));
+                LandCombatSystem.LoadFrom(combatBlock, world.Combat);
+            }
+
             return world;
         }
 
