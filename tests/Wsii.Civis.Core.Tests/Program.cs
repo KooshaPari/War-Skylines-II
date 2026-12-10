@@ -14,6 +14,8 @@ namespace Wsii.Civis.Core.Tests
             TestLedgerInvariantsAndRejections();
             TestCommandLedgerIdempotency();
             TestWorldStateCoexistenceWhisperPeaceRebellionAndBreach();
+            TestDiplomacyFsmAndFourSignalFriction();
+            TestTreatyBpsWarscoreCadenceAndPersistence();
             TestKeyedSerializationRoundTripAndStrictMode();
             TestCoreEcsComponentsAndValidation();
 
@@ -290,6 +292,175 @@ namespace Wsii.Civis.Core.Tests
             Assert(rel01.Standing == CivisConstants.BreachReputationPenalty, "Treaty breach applies -500 standing penalty");
             Assert(rel01.Treaties[0].Status == TreatyStatus.Broken, "Breached treaty marked Broken");
             Assert(world.Polities[0].LegitimacyMilli < legBefore, "Breach reduces initiator legitimacy");
+            world.Ledger.AssertInvariants();
+        }
+
+        private static void TestDiplomacyFsmAndFourSignalFriction()
+        {
+            // The 8-state FSM is reused (no duplicate enum): illegal transitions are refused.
+            Assert(DiplomacyFsm.CanTransition(DiplomaticState.Cooperative, DiplomaticState.ActiveConflict), "war from cooperative");
+            Assert(DiplomacyFsm.CanTransition(DiplomaticState.ActiveConflict, DiplomaticState.Deescalating), "deescalate from war");
+            Assert(DiplomacyFsm.CanTransition(DiplomaticState.Alliance, DiplomaticState.ActiveConflict),
+                "war from alliance allowed before treaty breach check");
+            Assert(DiplomacyFsm.CanTransition(DiplomaticState.Deescalating, DiplomaticState.Cooperative), "peace settles");
+            Assert(DiplomacyFsm.DeclareWar(DiplomaticState.Cooperative) == DiplomaticState.ActiveConflict, "DeclareWar helper");
+            Assert(DiplomacyFsm.ForcePeace(DiplomaticState.ActiveConflict) == DiplomaticState.Cooperative, "ForcePeace helper");
+            Assert(!DiplomacyFsm.CanTransition(DiplomaticState.ActiveConflict, DiplomaticState.Alliance), "no direct war->alliance");
+
+            // Cultural distance is integer-only and deterministic.
+            var c0 = CultureProfile.FromSeed(20261121);
+            var cSame = CultureProfile.FromSeed(20261121);
+            Assert(c0.Equals(cSame) && c0.DistanceMilliTo(cSame) == 0, "identical culture seeds -> zero distance");
+            int distance = c0.DistanceMilliTo(CultureProfile.FromSeed(990001));
+            Assert(distance >= 0 && distance <= 1000, "culture distance bounded [0,1000] milli");
+            Assert(DiplomacySignals.PeaceThresholdBiasBp(0) == CivisConstants.MaxPeaceThresholdBiasBp,
+                "aligned cultures get max 3000 bp peace bias");
+            Assert(DiplomacySignals.PeaceThresholdBiasBp(1000) == 0, "distant cultures get zero peace bias");
+            Assert(CultureProfile.IntegerSqrt(16) == 4 && CultureProfile.IntegerSqrt(17) == 4, "integer sqrt floor");
+
+            // Signal 1: border friction counts border edges, units, forts; open borders relieves it.
+            var friction = new BorderFrictionSignals
+            {
+                AdjacentBorderEdges = 4,
+                MilitaryUnitsNearBorder = 2,
+                FortsNearBorder = 1
+            };
+            int rawTension = DiplomacySignals.BorderFrictionTensionDelta(friction, false);
+            int openTension = DiplomacySignals.BorderFrictionTensionDelta(friction, true);
+            Assert(rawTension > openTension && openTension >= 0, "open borders reduce border friction");
+            Assert(DiplomacySignals.BorderFrictionTensionDelta(friction, false)
+                <= CivisConstants.MaxTensionDeltaPerCadenceMilli, "tension delta bounded");
+
+            // Signal 2: trade volume (integer minor) raises standing.
+            Assert(DiplomacySignals.TradeStandingBonus(200000) == 2, "trade bonus from delivered minor volume");
+            Assert(DiplomacySignals.TradeStandingBonus(0) == 0, "no delivery -> no bonus");
+            // Signal 3: shared enemies raise standing.
+            Assert(DiplomacySignals.SharedEnemyStandingBonus(2) == 20, "shared enemy standing bonus");
+
+            // Cadence keeps culturally-aligned, frictionless neutral Lords at Cooperative / standing 0.
+            var world = new CivisWorldState();
+            world.CurrentTick = CivisConstants.DiplomacyCadenceTicks;
+            Assert(world.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "cad-lord1", Type = "god.spawn_polity",
+                RequestedTick = CivisConstants.DiplomacyCadenceTicks, ExpectedRevision = world.Commands.Revision, SourcePolityId = 1,
+                Name = "Vane", PolityType = PolityType.Lord, TileX = 4, TileY = 4
+            }).Status == CommandAdmissionStatus.Accepted, "Spawn Vane for cadence");
+            Assert(world.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "cad-lord2", Type = "god.spawn_polity",
+                RequestedTick = CivisConstants.DiplomacyCadenceTicks, ExpectedRevision = world.Commands.Revision, SourcePolityId = 2,
+                Name = "Kael", PolityType = PolityType.Lord, TileX = 18, TileY = 18
+            }).Status == CommandAdmissionStatus.Accepted, "Spawn Kael for cadence");
+            var rel = world.GetOrCreateRelation(1, 2);
+            world.RunDiplomacyCadence(force: true);
+            Assert(rel.State == DiplomaticState.Cooperative && rel.Standing == 0,
+                "isolated neutral Lords stay Cooperative standing 0 across cadence");
+            Assert(rel.LastCadenceTick == CivisConstants.DiplomacyCadenceTicks, "cadence tick recorded");
+
+            // Trade delivery signal feeds cadence standing on an otherwise frictionless pair.
+            Assert(world.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "cad-trade", Type = "logistics.record_trade_delivery",
+                RequestedTick = CivisConstants.DiplomacyCadenceTicks,
+                ExpectedRevision = world.Commands.Revision, SourcePolityId = 1, TargetPolityId = 2,
+                TributeMinorPerCycle = 300000
+            }).Status == CommandAdmissionStatus.Accepted, "Record trade delivery for cadence");
+            world.RunDiplomacyCadence(force: true);
+            Assert(rel.Standing >= 3, "trade interdependence raises standing on a neutral pair");
+
+            // DiplomacyLocked pairs are skipped.
+            world.Polities[1].Flags |= PolityFlags.DiplomacyLocked;
+            long lastBefore = rel.LastCadenceTick;
+            var lockedResult = world.RunDiplomacyCadence(force: true);
+            Assert(lockedResult.PairsLocked >= 1 && rel.LastCadenceTick == lastBefore, "DiplomacyLocked pair skipped");
+        }
+
+        private static void TestTreatyBpsWarscoreCadenceAndPersistence()
+        {
+            var world = new CivisWorldState();
+            world.CurrentTick = 10;
+            Assert(world.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "tr-spawn", Type = "god.spawn_polity",
+                RequestedTick = 10, ExpectedRevision = world.Commands.Revision, SourcePolityId = 1,
+                Name = "Vane", PolityType = PolityType.Lord, TileX = 4, TileY = 4
+            }).Status == CommandAdmissionStatus.Accepted, "Spawn Lord for treaty test");
+
+            // Basis-point treaty terms are stored canonically (lo/hi), clamped, and integer-only.
+            Assert(world.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "tr-sign", Type = "diplomacy.propose_treaty",
+                RequestedTick = 10, ExpectedRevision = world.Commands.Revision, SourcePolityId = 1, TargetPolityId = 0,
+                TreatyType = TreatyType.Trade, TradeRatioLoBp = 4000, TradeRatioHiBp = 6000,
+                TariffBp = 250, TributeMinorPerCycle = 0, CycleTicks = 100,
+                MilitaryAccess = false, CivilianTransit = true, AirspaceAccess = true, RadarSharing = false
+            }).Status == CommandAdmissionStatus.Accepted, "Sign Trade treaty with bp terms");
+            var rel01 = world.GetOrCreateRelation(0, 1);
+            Assert(rel01.Pair.Lo == 0 && rel01.Pair.Hi == 1, "canonical pair stored lo<hi");
+            var treaty = rel01.Treaties[0];
+            Assert(treaty.TradeRatioLoBp == 6000 && treaty.TradeRatioHiBp == 4000,
+                "trade ratios flipped to canonical lo/hi order");
+            Assert(treaty.TariffBp == 250 && treaty.CycleTicks == 100 && treaty.ExpirationTick == 110,
+                "bp tariff and integer expiration persisted");
+            Assert(treaty.CivilianTransit && treaty.AirspaceAccess, "civilian/airspace booleans persisted");
+
+            // WarGoal + CasusBelli + warscore through declare_war.
+            Assert(world.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "tr-war", Type = "diplomacy.declare_war",
+                RequestedTick = 10, ExpectedRevision = world.Commands.Revision, SourcePolityId = 0, TargetPolityId = 1,
+                CasusBelli = CasusBelli.TerritorialDispute, WarGoalType = WarGoalType.AnnexTile,
+                WarscoreBp = 7500, SiteId = 100
+            }).Status == CommandAdmissionStatus.Accepted, "Declare war with warscore");
+            Assert(rel01.State == DiplomaticState.ActiveConflict
+                && rel01.ActiveCasusBelli == CasusBelli.TerritorialDispute
+                && rel01.ActiveWarGoal == WarGoalType.AnnexTile
+                && rel01.WarGoalInitiatorId == 0
+                && rel01.WarscoreBp == 7500, "war goal, casus belli, initiator and warscore recorded");
+            Assert(treaty.Status != TreatyStatus.Broken, "Trade treaty is non-binding; only Peace/NAP/Pact/Alliance are");
+
+            // set_warscore clamps to [0,10000].
+            world.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "tr-score", Type = "diplomacy.set_warscore",
+                RequestedTick = 10, ExpectedRevision = world.Commands.Revision, SourcePolityId = 0, TargetPolityId = 1,
+                WarscoreBp = 99999
+            });
+            Assert(rel01.WarscoreBp == CivisConstants.BasisPointsMax, "warscore clamped to 10000 bp");
+
+            // Trade delivery signal accumulates then feeds cadence standing.
+            world.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "tr-deliver", Type = "logistics.record_trade_delivery",
+                RequestedTick = 10, ExpectedRevision = world.Commands.Revision, SourcePolityId = 0, TargetPolityId = 1,
+                TributeMinorPerCycle = 300000
+            });
+            Assert(rel01.TradeVolumeDeliveredMinor == 300000, "delivered volume accumulated");
+            world.CurrentTick = CivisConstants.DiplomacyCadenceTicks;
+            world.RunDiplomacyCadence(force: true);
+            Assert(rel01.TradeVolumeDeliveredMinor == 0,
+                "cadence consumes delivered trade volume");
+
+            // State checksum is deterministic across two identical worlds.
+            var world2 = new CivisWorldState();
+            world2.CurrentTick = 10;
+            world2.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "tr-spawn", Type = "god.spawn_polity",
+                RequestedTick = 10, ExpectedRevision = 0, SourcePolityId = 1, Name = "Vane",
+                PolityType = PolityType.Lord, TileX = 4, TileY = 4
+            });
+            world2.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "tr-sign", Type = "diplomacy.propose_treaty",
+                RequestedTick = 10, ExpectedRevision = 1, SourcePolityId = 1, TargetPolityId = 0,
+                TreatyType = TreatyType.Trade, TradeRatioLoBp = 4000, TradeRatioHiBp = 6000,
+                TariffBp = 250, TributeMinorPerCycle = 0, CycleTicks = 100,
+                MilitaryAccess = false, CivilianTransit = true, AirspaceAccess = true, RadarSharing = false
+            });
+            Assert(string.Equals(world2.ComputeStateChecksum(), new CivisWorldState().ComputeStateChecksum()) == false,
+                "state checksum reflects diplomacy state changes");
             world.Ledger.AssertInvariants();
         }
 

@@ -40,10 +40,24 @@ namespace Wsii.Civis.Core
         public UnitOrder Order = UnitOrder.Hold;
         public TreatyType TreatyType = TreatyType.Trade;
         public WarGoalType WarGoalType = WarGoalType.AnnexTile;
+        public int TradeRatioLoBp = 5000;
+        public int TradeRatioHiBp = 5000;
+        public int TariffBp;
+        public long TributeMinorPerCycle;
+        public int CycleTicks;
+        public bool MilitaryAccess;
+        public bool CivilianTransit;
+        public bool AirspaceAccess;
+        public bool RadarSharing;
+        public bool MutualDefense;
+        public DiplomaticState RelationState = DiplomaticState.Cooperative;
+        public int RelationStanding;
+        public int WarscoreBp;
         public int TileX;
         public int TileY;
         public int AggressionBp = 3000;
         public string PrefabId = "cs2:CityHall01";
+        public CasusBelli CasusBelli = CasusBelli.None;
         public string Name = string.Empty;
         public PolityType PolityType = PolityType.Lord;
         public PolityFlags PolityFlags = PolityFlags.AiEnabled | PolityFlags.TradeEnabled;
@@ -80,9 +94,11 @@ namespace Wsii.Civis.Core
             "god.set_polity_flags",
             "diplomacy.propose_treaty",
             "diplomacy.declare_war",
+            "diplomacy.set_warscore",
             "diplomacy.negotiate_peace",
             "logistics.dispatch_convoy",
             "logistics.reroute_convoy",
+            "logistics.record_trade_delivery",
             "unit.issue_order"
         };
 
@@ -232,6 +248,14 @@ namespace Wsii.Civis.Core
                 ((byte)cmd.Order).ToString(), "|",
                 ((byte)cmd.TreatyType).ToString(), "|",
                 ((byte)cmd.WarGoalType).ToString(), "|",
+                ((byte)cmd.CasusBelli).ToString(), "|",
+                cmd.TradeRatioLoBp.ToString(), ",", cmd.TradeRatioHiBp.ToString(), ",",
+                cmd.TariffBp.ToString(), "|",
+                cmd.TributeMinorPerCycle.ToString(), ",", cmd.CycleTicks.ToString(), "|",
+                cmd.MilitaryAccess.ToString(), cmd.CivilianTransit.ToString(),
+                cmd.AirspaceAccess.ToString(), cmd.RadarSharing.ToString(), cmd.MutualDefense.ToString(), "|",
+                ((byte)cmd.RelationState).ToString(), ",", cmd.RelationStanding.ToString(), "|",
+                cmd.WarscoreBp.ToString(), "|",
                 cmd.TileX.ToString(), ",", cmd.TileY.ToString(), "|",
                 cmd.AggressionBp.ToString(), "|",
                 cmd.PrefabId ?? string.Empty);
