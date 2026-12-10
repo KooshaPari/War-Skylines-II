@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Security.Cryptography;
 using System.Text;
+using Wsii.Civis.Core.Naval;
 
 namespace Wsii.Civis.Core
 {
@@ -131,6 +132,11 @@ namespace Wsii.Civis.Core
         public LandCombatSystem Combat { get; private set; }
         public CivisStore Inventory { get; private set; }
 
+        /// <summary>Optional WBS 3.2 naval runtime in its own namespace. The Mod host attaches
+        /// real WaterSystem/TerrainSystem adapters; headless tests use the deterministic fields.
+        /// Air (WBS 3.3) owns its own runtime; this lane only exposes basing/ROE hooks.</summary>
+        public NavalCombatSystem Navy { get; private set; }
+
         public LandCombatSystem AttachCombat(ITerrainHeightField terrain,
             IUrbanCoverSampler cover, CivisStore inventory)
         {
@@ -138,6 +144,13 @@ namespace Wsii.Civis.Core
             Combat = new LandCombatSystem(this, terrain ?? new FlatTerrainHeightField(),
                 cover ?? new NoUrbanCoverSampler(), Inventory, Ledger);
             return Combat;
+        }
+
+        public NavalCombatSystem AttachNavy(WaterNavGrid grid, CivisStore inventory)
+        {
+            Navy = new NavalCombatSystem(this, grid ?? WaterNavGrid.Default(),
+                inventory ?? Inventory ?? new CivisStore(new CivisGoodsCatalog()), Ledger);
+            return Navy;
         }
 
         public CivisWorldState()
@@ -1092,6 +1105,11 @@ namespace Wsii.Civis.Core
                 root.WriteBlock("combat", Combat.SaveTo);
             }
 
+            if (Navy != null)
+            {
+                root.WriteBlock("navy", Navy.SaveTo);
+            }
+
             root.FlushTo(writer);
         }
 
@@ -1280,6 +1298,16 @@ namespace Wsii.Civis.Core
                 world.AttachCombat(new FlatTerrainHeightField(), new NoUrbanCoverSampler(),
                     new CivisStore(new CivisGoodsCatalog()));
                 LandCombatSystem.LoadFrom(combatBlock, world.Combat);
+            }
+
+            if (root.Contains("navy") && root.TryGetBlock("navy", out var navyBlock))
+            {
+                var restoredNavy = NavalCombatSystem.LoadFrom(navyBlock, world,
+                    world.Inventory ?? new CivisStore(new CivisGoodsCatalog()));
+                if (restoredNavy != null)
+                {
+                    world.Navy = restoredNavy;
+                }
             }
 
             return world;
