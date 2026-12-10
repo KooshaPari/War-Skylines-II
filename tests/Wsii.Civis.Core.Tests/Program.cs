@@ -17,6 +17,7 @@ namespace Wsii.Civis.Core.Tests
             TestKeyedSerializationRoundTripAndStrictMode();
             TestSlice1TileGridCultureAndEmergentDiplomacy();
             TestSlice2InventorySpoilageTradeAndSupplyInterdiction();
+            TestSlice3LandCombatAndLittoralNavy();
 
             Console.WriteLine("PASS Wsii.Civis.Core.Tests checks=" + _checks);
             return 0;
@@ -780,6 +781,307 @@ namespace Wsii.Civis.Core.Tests
                         "Delivered relief SupplyConvoy restores FOB rearm/spawn capability after reload");
                     Assert(loaded.Convoys[reliefConvoy.ConvoyId].Status == ConvoyStatus.Returning,
                         "Relief convoy enters Returning after reload");
+                }
+            }
+            finally
+            {
+                KeyedCodec.StrictTagMismatch = prevStrict;
+            }
+        }
+
+        private static void TestSlice3LandCombatAndLittoralNavy()
+        {
+            var world = new CivisWorldState();
+            world.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "s3-neutral-vane",
+                Type = "god.spawn_polity",
+                ExpectedRevision = world.Commands.Revision,
+                SourcePolityId = 1,
+                Name = "Baroness Vane",
+                PolityType = PolityType.Lord,
+                TileX = 4,
+                TileY = 4
+            });
+            world.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "s3-ironhand",
+                Type = "god.spawn_polity",
+                ExpectedRevision = world.Commands.Revision,
+                SourcePolityId = 3,
+                Name = "Ironhand Dominion",
+                PolityType = PolityType.Lord,
+                TileX = 2,
+                TileY = 18
+            });
+            world.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "s3-iron-aux",
+                Type = "god.place_base_site",
+                ExpectedRevision = world.Commands.Revision,
+                SourcePolityId = 3,
+                SiteId = 310,
+                SiteType = SiteType.AuxBase,
+                Name = "Ironhand Coastal Outpost",
+                TileX = 6,
+                TileY = 12
+            });
+
+            // 1. Units & ROE: hold fire on Neutral Lord, engage hostile Lord
+            world.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "s3-p0-inf",
+                Type = "god.spawn_unit",
+                ExpectedRevision = world.Commands.Revision,
+                SourcePolityId = 0,
+                UnitId = 5001,
+                SiteId = 100,
+                UnitClass = UnitClass.Infantry,
+                Order = UnitOrder.CaptureSite
+            });
+            world.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "s3-p0-armor",
+                Type = "god.spawn_unit",
+                ExpectedRevision = world.Commands.Revision,
+                SourcePolityId = 0,
+                UnitId = 5002,
+                SiteId = 100,
+                UnitClass = UnitClass.Armor,
+                Order = UnitOrder.AttackMove
+            });
+            world.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "s3-p0-arty",
+                Type = "god.spawn_unit",
+                ExpectedRevision = world.Commands.Revision,
+                SourcePolityId = 0,
+                UnitId = 5003,
+                SiteId = 100,
+                UnitClass = UnitClass.Artillery,
+                Order = UnitOrder.Bombard
+            });
+            world.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "s3-p1-vane-inf",
+                Type = "god.spawn_unit",
+                ExpectedRevision = world.Commands.Revision,
+                SourcePolityId = 1,
+                UnitId = 5101,
+                UnitClass = UnitClass.Infantry,
+                Order = UnitOrder.Hold
+            });
+            world.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "s3-p3-garrison",
+                Type = "god.spawn_unit",
+                ExpectedRevision = world.Commands.Revision,
+                SourcePolityId = 3,
+                UnitId = 5301,
+                SiteId = 310,
+                UnitClass = UnitClass.Infantry,
+                Order = UnitOrder.Hold
+            });
+            world.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "s3-p3-tank",
+                Type = "god.spawn_unit",
+                ExpectedRevision = world.Commands.Revision,
+                SourcePolityId = 3,
+                UnitId = 5302,
+                SiteId = 310,
+                UnitClass = UnitClass.Armor,
+                Order = UnitOrder.Hold
+            });
+
+            var neutralRoe = LandCombatEngine.ResolveEngagement(world, 5002, 5101);
+            Assert(!neutralRoe.Engaged && neutralRoe.Reason == "roe-hold-fire", "Land ROE holds fire against Neutral Lord");
+
+            // Flip Player <-> Ironhand to ActiveConflict
+            world.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "s3-war-0-3",
+                Type = "god.whisper_of_war",
+                ExpectedRevision = world.Commands.Revision,
+                SourcePolityId = 0,
+                TargetPolityId = 3,
+                SiteId = 310,
+                WarGoalType = WarGoalType.AnnexTile
+            });
+
+            // Armor frontal protection vs Infantry small arms vs Rear shot
+            int frontArmorDmg = LandCombatEngine.EvaluateArmorMultiplierBp(UnitClass.Infantry, UnitClass.Armor, ArmorZone.Front);
+            int rearArmorDmg = LandCombatEngine.EvaluateArmorMultiplierBp(UnitClass.Armor, UnitClass.Armor, ArmorZone.Rear);
+            Assert(frontArmorDmg == 1500 && rearArmorDmg == 14000, "Directional RHA armor multipliers match spec");
+
+            // Urban cover reduces damage to Infantry
+            var openHit = LandCombatEngine.ResolveEngagement(world, 5002, 5301, defenderBuildingDensity: 0, defenderInFort: false);
+            int openDmg = openHit.DamageDealtBp;
+            world.Units[5301].HealthBp = 10000;
+            world.Units[5301].MoraleBp = 10000;
+            var urbanHit = LandCombatEngine.ResolveEngagement(world, 5002, 5301, defenderBuildingDensity: 6, defenderInFort: true);
+            Assert(urbanHit.Engaged && urbanHit.DamageDealtBp < openDmg, "Urban cover reduces incoming Infantry damage");
+
+            // Armor alone cannot capture BaseSite; defended BaseSite blocks Infantry capture until garrison breaks to RTB
+            Assert(!LandCombatEngine.AdvanceSiteCapture(world, 5002, 310), "Armor alone cannot capture BaseSite");
+            Assert(!LandCombatEngine.AdvanceSiteCapture(world, 5001, 310), "Active garrison blocks Infantry capture");
+
+            // Suppress & break garrison morale below 2000 -> breaks to RTB (never despawns)
+            for (int volley = 0; volley < 4 && world.Units[5301].Order != UnitOrder.RTB; volley++)
+            {
+                LandCombatEngine.ResolveEngagement(world, 5003, 5301, defenderBuildingDensity: 4, defenderInFort: false);
+            }
+
+            Assert(world.Units[5301].Order == UnitOrder.RTB && world.Units[5301].HealthBp > 0,
+                "Broken Infantry garrison retreats via RTB without despawning");
+            Assert(world.Events.Exists(e => e.StartsWith("combat.counter_battery.signature.v1:", StringComparison.Ordinal)),
+                "Artillery firing emits counter-battery radar signature");
+
+            // Break or destroy remaining defending Armor 5302 at site 310 before Infantry can capture
+            for (int shot = 0; shot < 5 && world.Units[5302].HealthBp > 0 && world.Units[5302].Order != UnitOrder.RTB; shot++)
+            {
+                LandCombatEngine.ResolveEngagement(world, 5002, 5302, hitZone: ArmorZone.Rear);
+            }
+
+            // Capture outpost intact with Infantry once all defenders are broken/cleared
+            for (int tick = 0; tick < 8 && world.Sites[310].OwnerPolityId != 0; tick++)
+            {
+                Assert(LandCombatEngine.AdvanceSiteCapture(world, 5001, 310, stepBp: 2500), "Infantry advances site capture");
+            }
+
+            Assert(world.Sites[310].OwnerPolityId == 0 && world.Polities[0].OwnedTiles.Contains(new TileCoord(6, 12)),
+                "Infantry captures hostile Auxiliary Outpost intact");
+
+            // Zero-A* ray-fan direct drive detours around obstacle
+            var startPos = new Vec3(0f, 0f, 0f);
+            var targetPos = new Vec3(0f, 0f, 100f);
+            var step = LandCombatEngine.ComputeDirectDriveStep(startPos, targetPos, 20f, p => Math.Abs(p.X) < 3f && p.Z > 5f);
+            Assert(Math.Abs(step.X) >= 3f && step.Z > 0f, "DirectDrive detours cleanly around frontal obstacle");
+
+            // 2. Littoral Navy & Amphibious Operations
+            var waterGrid = new WaterNavGrid(23);
+            waterGrid.SetCell(3, 17, depthMeters: 9.0f, slopeDegrees: 0f);
+            waterGrid.SetCell(4, 17, depthMeters: 6.0f, slopeDegrees: 0f);
+            waterGrid.SetCell(5, 17, depthMeters: 3.0f, slopeDegrees: 0f);
+            waterGrid.SetCell(6, 17, depthMeters: 0.1f, slopeDegrees: 8.0f, isBeachhead: true);  // valid beach
+            waterGrid.SetCell(6, 16, depthMeters: 0.1f, slopeDegrees: 28.0f, isBeachhead: true); // steep cliff >= 15 deg
+
+            Assert(waterGrid.CanNavigate(UnitClass.Carrier, new TileCoord(3, 17)), "Carrier navigates 9m deep water");
+            Assert(!waterGrid.CanNavigate(UnitClass.Carrier, new TileCoord(4, 17)), "Carrier blocked from 6m water (draft 8m)");
+            Assert(waterGrid.CanNavigate(UnitClass.Frigate, new TileCoord(4, 17)), "Frigate navigates 6m coastal channel (draft 5m)");
+            Assert(!waterGrid.CanNavigate(UnitClass.Frigate, new TileCoord(5, 17)), "Frigate blocked from 3m shallow bay");
+            Assert(waterGrid.CanNavigate(UnitClass.LandingCraft, new TileCoord(5, 17)), "LandingCraft navigates 3m shallow bay (draft 2m)");
+            Assert(waterGrid.IsValidBeachhead(new TileCoord(6, 17)) && !waterGrid.IsValidBeachhead(new TileCoord(6, 16)),
+                "Beachhead requires slope < 15 deg");
+
+            Assert(waterGrid.FindWaterPath(UnitClass.LandingCraft, new TileCoord(3, 17), new TileCoord(6, 17), out var lcuPath)
+                && lcuPath.Count == 4, "LandingCraft finds 4-cell water path to beachhead");
+
+            // Embark & Disembark Infantry
+            world.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "s3-p3-marines",
+                Type = "god.spawn_unit",
+                ExpectedRevision = world.Commands.Revision,
+                SourcePolityId = 3,
+                UnitId = 5303,
+                UnitClass = UnitClass.Infantry,
+                Order = UnitOrder.Hold
+            });
+            world.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "s3-p3-lcu",
+                Type = "god.spawn_unit",
+                ExpectedRevision = world.Commands.Revision,
+                SourcePolityId = 3,
+                UnitId = 5304,
+                UnitClass = UnitClass.LandingCraft,
+                Order = UnitOrder.Hold
+            });
+
+            Assert(NavalEngine.EmbarkUnit(world, 5304, 5303) && world.Units[5304].EmbarkedUnitId == 5303, "Infantry embarks onto LandingCraft");
+            Assert(!NavalEngine.DisembarkAtBeachhead(world, waterGrid, 5304, new TileCoord(6, 16)), "Reject disembark on steep cliff >= 15 deg");
+            Assert(NavalEngine.DisembarkAtBeachhead(world, waterGrid, 5304, new TileCoord(6, 17)), "LandingCraft disembarks Infantry at valid beachhead");
+            Assert(world.Units[5304].EmbarkedUnitId == 0 && world.Units[5303].Order == UnitOrder.AttackMove,
+                "Disembarked Infantry takes AttackMove order and craft clears EmbarkedUnitId");
+
+            // Mid-transit LandingCraft sinking destroys embarked platoon with zero orphaned entities
+            world.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "s3-p3-marines-2",
+                Type = "god.spawn_unit",
+                ExpectedRevision = world.Commands.Revision,
+                SourcePolityId = 3,
+                UnitId = 5305,
+                UnitClass = UnitClass.Infantry,
+                Order = UnitOrder.Hold
+            });
+            world.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "s3-p3-lcu-2",
+                Type = "god.spawn_unit",
+                ExpectedRevision = world.Commands.Revision,
+                SourcePolityId = 3,
+                UnitId = 5306,
+                UnitClass = UnitClass.LandingCraft,
+                Order = UnitOrder.Hold
+            });
+            world.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "s3-p0-frigate",
+                Type = "god.spawn_unit",
+                ExpectedRevision = world.Commands.Revision,
+                SourcePolityId = 0,
+                UnitId = 5004,
+                UnitClass = UnitClass.Frigate,
+                Order = UnitOrder.Patrol
+            });
+            Assert(NavalEngine.EmbarkUnit(world, 5306, 5305), "Second marine unit embarks");
+            Assert(NavalEngine.ResolveNavalStrike(world, 5004, 5306, 10000), "Player Frigate sinks enemy LandingCraft mid-transit");
+            Assert(world.Units[5306].HealthBp == 0 && world.Units[5306].EmbarkedUnitId == 0 && !world.Units.ContainsKey(5305),
+                "Sinking loaded LandingCraft destroys embarked unit cleanly with zero orphans");
+
+            // Frigate NGFS shore bombardment + Peace treaty with AnnexTile (no game-over)
+            world.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "s3-iron-port",
+                Type = "god.place_base_site",
+                ExpectedRevision = world.Commands.Revision,
+                SourcePolityId = 3,
+                SiteId = 311,
+                SiteType = SiteType.Port,
+                TileX = 7,
+                TileY = 17
+            });
+            Assert(NavalEngine.ResolveShoreBombardment(world, 5004, 311, 2000) && world.Sites[311].HealthBp == 8000,
+                "Frigate NGFS shore bombardment damages hostile Port");
+
+            world.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "s3-peace-annex",
+                Type = "diplomacy.negotiate_peace",
+                ExpectedRevision = world.Commands.Revision,
+                SourcePolityId = 0,
+                TargetPolityId = 3,
+                SiteId = 311,
+                WarGoalType = WarGoalType.AnnexTile
+            });
+            Assert(world.Sites[311].OwnerPolityId == 0 && world.GetOrCreateRelation(0, 3).State == DiplomaticState.Cooperative,
+                "Peace treaty transfers annexed coastal Port permanently without game-over");
+
+            bool prevStrict = KeyedCodec.StrictTagMismatch;
+            try
+            {
+                KeyedCodec.StrictTagMismatch = true;
+                string before = world.ComputeStateChecksum();
+                using (var ms = new MemoryKeyedStream())
+                {
+                    world.Save(ms);
+                    ms.ResetForRead();
+                    CivisWorldState loaded = CivisWorldState.Load(ms);
+                    Assert(string.Equals(before, loaded.ComputeStateChecksum(), StringComparison.Ordinal),
+                        "Slice 3 Save/Load checksum matches with standing Land/Sea units and captured bases");
+                    loaded.AssertAllInvariants();
                 }
             }
             finally
