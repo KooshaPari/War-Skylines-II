@@ -15,6 +15,7 @@ namespace Wsii.Civis.Core
         public const string GodToolbarState = "godToolbarState";
         public const string FindItAvailable = "findItAvailable";
         public const string PrefabCatalog = "prefabCatalog";
+        public const string SupplyOverlay = "supplyOverlay";
 
         // Trigger Bindings
         public const string SpawnPolity = "spawnPolity";

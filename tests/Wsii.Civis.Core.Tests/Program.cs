@@ -29,6 +29,7 @@ namespace Wsii.Civis.Core.Tests
             TestAirCore();
             _checks += PlannerTests.Run();
             _checks += FoldedSliceTests.Run();
+            TestSlice4AirbasesIadsLordAiAndContinuousSoak();
 
             Console.WriteLine("PASS Wsii.Civis.Core.Tests checks=" + _checks);
             return 0;
@@ -1247,6 +1248,420 @@ namespace Wsii.Civis.Core.Tests
             public StubTerrainSize(int width, int height) { Width = width; Height = height; }
             public int Width { get; }
             public int Height { get; }
+        }
+
+        private static void TestSlice4AirbasesIadsLordAiAndContinuousSoak()
+        {
+            var world = new CivisWorldState
+            {
+                WorldSizeMeters = 57344f,
+                GridDimension = 23
+            };
+            var grid = world.GetTileGrid();
+
+            // Spawn Neutral Lord Baroness Vane (1) and Lord Ironhand (3)
+            world.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "s4-spawn-vane",
+                Type = "god.spawn_polity",
+                ExpectedRevision = world.Commands.Revision,
+                SourcePolityId = 1,
+                Name = "Baroness Vane",
+                PolityType = PolityType.Lord,
+                TileX = 4,
+                TileY = 4,
+                PolityFlags = PolityFlags.AiEnabled | PolityFlags.TradeEnabled
+            });
+            world.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "s4-spawn-iron",
+                Type = "god.spawn_polity",
+                ExpectedRevision = world.Commands.Revision,
+                SourcePolityId = 3,
+                Name = "Ironhand Dominion",
+                PolityType = PolityType.Lord,
+                TileX = 2,
+                TileY = 18,
+                PolityFlags = PolityFlags.AiEnabled | PolityFlags.TradeEnabled
+            });
+
+            uint vaneHq = world.Polities[1].HqSiteId;
+            uint ironHq = world.Polities[3].HqSiteId;
+
+            // Player Airfield (120) & SAM Fort (121); Vane Airfield (220) & starved AuxBase (221); Ironhand Airfield (320) & FOB SAM (321)
+            world.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "s4-p0-airfield",
+                Type = "god.place_base_site",
+                ExpectedRevision = world.Commands.Revision,
+                SourcePolityId = 0,
+                SiteId = 120,
+                SiteType = SiteType.Airfield,
+                TileX = 11,
+                TileY = 12
+            });
+            world.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "s4-p0-sam",
+                Type = "god.place_base_site",
+                ExpectedRevision = world.Commands.Revision,
+                SourcePolityId = 0,
+                SiteId = 121,
+                SiteType = SiteType.Fort,
+                TileX = 10,
+                TileY = 11
+            });
+            world.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "s4-p1-airfield",
+                Type = "god.place_base_site",
+                ExpectedRevision = world.Commands.Revision,
+                SourcePolityId = 1,
+                SiteId = 220,
+                SiteType = SiteType.Airfield,
+                TileX = 5,
+                TileY = 4
+            });
+            world.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "s4-p1-aux",
+                Type = "god.place_base_site",
+                ExpectedRevision = world.Commands.Revision,
+                SourcePolityId = 1,
+                SiteId = 221,
+                SiteType = SiteType.AuxBase,
+                TileX = 6,
+                TileY = 5
+            });
+            world.Sites[221].SupplyLevelBp = 500;
+
+            world.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "s4-p3-airfield",
+                Type = "god.place_base_site",
+                ExpectedRevision = world.Commands.Revision,
+                SourcePolityId = 3,
+                SiteId = 320,
+                SiteType = SiteType.Airfield,
+                TileX = 3,
+                TileY = 18
+            });
+            world.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "s4-p3-fob",
+                Type = "god.place_base_site",
+                ExpectedRevision = world.Commands.Revision,
+                SourcePolityId = 3,
+                SiteId = 321,
+                SiteType = SiteType.FOB,
+                TileX = 5,
+                TileY = 16
+            });
+
+            // Seed FIFO air_munitions & fuel at Player Airfield (120) and Vane HQ / Ironhand Airfield
+            world.Inventory.AddLot("polity:0", "site:120", 120, "air_munitions", 10, 8000, 0, "s4-p0-airmun");
+            world.Inventory.AddLot("polity:0", "site:120", 120, "fuel", 20, 1800, 0, "s4-p0-fuel");
+            world.Ledger.Post("polity:0", "inventory", "opening_equity", (10 * 8000) + (20 * 1800), "s4_p0_stock", 0);
+            world.Sites[120].SupplyLevelBp = world.Inventory.ComputeSiteSupplyLevelBp(120);
+
+            world.Inventory.AddLot("polity:1", "site:" + vaneHq, vaneHq, "small_arms_ammo", 40, 2500, 0, "s4-p1-ammo");
+            world.Inventory.AddLot("polity:1", "site:" + vaneHq, vaneHq, "fuel", 20, 1800, 0, "s4-p1-fuel");
+            world.Ledger.Post("polity:1", "inventory", "opening_equity", (40 * 2500) + (20 * 1800), "s4_p1_stock", 0);
+            world.Sites[vaneHq].SupplyLevelBp = world.Inventory.ComputeSiteSupplyLevelBp(vaneHq);
+            world.Sites[220].SupplyLevelBp = 6000;
+
+            world.Inventory.AddLot("polity:3", "site:320", 320, "air_munitions", 10, 8000, 0, "s4-p3-airmun");
+            world.Ledger.Post("polity:3", "inventory", "opening_equity", 10 * 8000, "s4_p3_stock", 0);
+            world.Sites[320].SupplyLevelBp = world.Inventory.ComputeSiteSupplyLevelBp(320);
+
+            world.Routes.AddEdge("vane-hq-aux", vaneHq, 221, 3);
+            world.Routes.AddEdge("p0-vane-road", 100, vaneHq, 5);
+
+            // Spawn air, naval, and land units
+            world.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "s4-u-p0-cas",
+                Type = "god.spawn_unit",
+                ExpectedRevision = world.Commands.Revision,
+                SourcePolityId = 0,
+                UnitId = 5101,
+                UnitClass = UnitClass.CAS,
+                SiteId = 120,
+                Order = UnitOrder.Hold
+            });
+            world.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "s4-u-p0-strike",
+                Type = "god.spawn_unit",
+                ExpectedRevision = world.Commands.Revision,
+                SourcePolityId = 0,
+                UnitId = 5103,
+                UnitClass = UnitClass.Bomber,
+                SiteId = 120,
+                Order = UnitOrder.Hold
+            });
+            world.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "s4-u-p1-recon",
+                Type = "god.spawn_unit",
+                ExpectedRevision = world.Commands.Revision,
+                SourcePolityId = 1,
+                UnitId = 5102,
+                UnitClass = UnitClass.Recon,
+                SiteId = 220,
+                Order = UnitOrder.Recon
+            });
+            world.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "s4-u-p3-armor",
+                Type = "god.spawn_unit",
+                ExpectedRevision = world.Commands.Revision,
+                SourcePolityId = 3,
+                UnitId = 5301,
+                UnitClass = UnitClass.Armor,
+                SiteId = 321,
+                Order = UnitOrder.AttackMove
+            });
+            world.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "s4-u-p3-fighter",
+                Type = "god.spawn_unit",
+                ExpectedRevision = world.Commands.Revision,
+                SourcePolityId = 3,
+                UnitId = 5302,
+                UnitClass = UnitClass.Fighter,
+                SiteId = 320,
+                Order = UnitOrder.Hold
+            });
+
+            // 1. Neutral IADS ROE: track Cooperative Baroness Vane Recon without firing; check Airspace warning & treaty
+            var neutralTrack = AirCombatEngine.EvaluateIadsEngagement(world, 0, 121, 5102);
+            Assert(neutralTrack.Tracked && !neutralTrack.Fired && neutralTrack.Reason == "roe-hold-fire",
+                "Player IADS tracks Cooperative Baroness Vane Recon but holds fire");
+
+            var reconWarn = AirCombatEngine.ResolveAirMission(world, 5102, 0, 120);
+            Assert(reconWarn.Executed && reconWarn.AirspaceWarningIssued,
+                "Unauthorized Neutral Recon over Player Airfield emits airspace warning");
+
+            world.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "s4-vane-airspace",
+                Type = "diplomacy.propose_treaty",
+                ExpectedRevision = world.Commands.Revision,
+                SourcePolityId = 0,
+                TargetPolityId = 1,
+                TreatyType = TreatyType.Airspace
+            });
+            var reconClear = AirCombatEngine.ResolveAirMission(world, 5102, 0, 120);
+            Assert(reconClear.Executed && !reconClear.AirspaceWarningIssued,
+                "Active Airspace treaty authorizes Neutral Recon without warning");
+
+            // 2. CAS sortie against Ironhand Armor + FOB SAM engagement & countermeasures
+            world.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "s4-war-iron",
+                Type = "diplomacy.declare_war",
+                ExpectedRevision = world.Commands.Revision,
+                SourcePolityId = 0,
+                TargetPolityId = 3,
+                SiteId = 320,
+                WarGoalType = WarGoalType.DemilitarizeSite
+            });
+            Assert(AirCombatEngine.LaunchSortie(world, 5101, UnitOrder.CAS, out _), "Player CAS sortie launches from supplied Airfield");
+            var casHit = AirCombatEngine.ResolveAirMission(world, 5101, 5301, 0);
+            Assert(casHit.Executed && casHit.DamageDealtBp == 2800 && world.Units[5301].HealthBp == 7200,
+                "CAS damages hostile Ironhand Armor");
+
+            var samEvade = AirCombatEngine.EvaluateIadsEngagement(world, 3, 321, 5101, 2800, 10000);
+            Assert(samEvade.Fired && samEvade.CountermeasureEvaded && world.Units[5101].HealthBp == 10000
+                && world.Events.Contains("air.countermeasures.deployed.v1:5101"),
+                "FOB SAM fires back, deploys countermeasures, and evasion blocks hit");
+            var samHit = AirCombatEngine.EvaluateIadsEngagement(world, 3, 321, 5101, 2800, 0);
+            Assert(samHit.Fired && samHit.TargetHit && world.Units[5101].HealthBp == 7200
+                && world.Events.Contains("air.iads.engaged.v1:3:5101"),
+                "FOB SAM hits when countermeasures fail");
+
+            // 3. Destroying Ironhand Airfield physically halts new sorties from that Airfield
+            Assert(AirCombatEngine.LaunchSortie(world, 5103, UnitOrder.Strike, out _), "Strike bomber launches");
+            AirCombatEngine.ResolveAirMission(world, 5103, 0, 320);
+            AirCombatEngine.ResolveAirMission(world, 5103, 0, 320);
+            Assert(world.Sites[320].HealthBp == 0, "Strike reduces Ironhand Airfield HealthBp to 0");
+            Assert(!AirCombatEngine.CanLaunchSortie(world, 5302, out string airReason) && airReason == "airfield-destroyed",
+                "Destroyed Ironhand Airfield physically blocks launching sorties");
+
+            // 4. Floating Carrier air basing: launch succeeds while alive, sinking Carrier blocks sorties
+            world.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "s4-p0-carrier",
+                Type = "god.spawn_unit",
+                ExpectedRevision = world.Commands.Revision,
+                SourcePolityId = 0,
+                UnitId = 5005,
+                UnitClass = UnitClass.Carrier,
+                Order = UnitOrder.Patrol
+            });
+            world.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "s4-p0-cap",
+                Type = "god.spawn_unit",
+                ExpectedRevision = world.Commands.Revision,
+                SourcePolityId = 0,
+                UnitId = 5104,
+                UnitClass = UnitClass.Fighter,
+                SiteId = 5005,
+                Order = UnitOrder.Hold
+            });
+            world.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "s4-p3-frigate",
+                Type = "god.spawn_unit",
+                ExpectedRevision = world.Commands.Revision,
+                SourcePolityId = 3,
+                UnitId = 5309,
+                UnitClass = UnitClass.Frigate,
+                Order = UnitOrder.AttackMove
+            });
+            Assert(AirCombatEngine.CanLaunchSortie(world, 5104, out _), "Healthy Carrier supports air sorties");
+            Assert(NavalEngine.ResolveNavalStrike(world, 5309, 5005, 10000), "Enemy Frigate sinks Carrier");
+            Assert(!AirCombatEngine.CanLaunchSortie(world, 5104, out string carrierReason) && carrierReason == "carrier-sunk",
+                "Sunk Carrier blocks future sorties");
+
+            // 5. RTB & rearm consumes physical FIFO air_munitions and fuel while conserving Ledger invariants
+            int preAirMun = world.Inventory.QuantityAtSite(120, "air_munitions");
+            int preFuel = world.Inventory.QuantityAtSite(120, "fuel");
+            Assert(AirCombatEngine.ExecuteAirRtbAndRearm(world, 5101, 2, 2), "Player CAS executes RTB and rearms");
+            Assert(world.Inventory.QuantityAtSite(120, "air_munitions") == preAirMun - 2
+                && world.Inventory.QuantityAtSite(120, "fuel") == preFuel - 2
+                && world.Units[5101].AmmoBp == CivisConstants.BasisPointsMax
+                && world.Units[5101].Order == UnitOrder.Hold,
+                "RTB rearm deducts physical air_munitions & fuel and resets CAS to Hold");
+            world.AssertAllInvariants();
+
+            // 6. Peacetime Lord AI resupply/trade, NonAggression breach penalty, Wartime AI push & rational peace
+            var vaneDecisions = LordAiPlanner.EvaluatePolity(world, grid, 1);
+            bool vaneResupplied = false;
+            for (int i = 0; i < vaneDecisions.Count; i++)
+            {
+                if (vaneDecisions[i].Action == "dispatch_resupply" && vaneDecisions[i].TargetSiteId == 221)
+                {
+                    vaneResupplied = true;
+                }
+            }
+
+            Assert(vaneResupplied, "Neutral Lord AI dispatches internal resupply convoy to low-supply AuxBase");
+            Assert(world.GetOrCreateRelation(0, 1).State == DiplomaticState.Cooperative,
+                "Peacetime Lord AI never attacks Cooperative Player");
+
+            world.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "s4-vane-nonagg",
+                Type = "diplomacy.propose_treaty",
+                ExpectedRevision = world.Commands.Revision,
+                SourcePolityId = 0,
+                TargetPolityId = 1,
+                TreatyType = TreatyType.NonAggression
+            });
+            int preLegit = world.Polities[0].LegitimacyMilli;
+            int preStanding = world.GetOrCreateRelation(0, 1).Standing;
+            world.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "s4-breach-vane",
+                Type = "diplomacy.declare_war",
+                ExpectedRevision = world.Commands.Revision,
+                SourcePolityId = 0,
+                TargetPolityId = 1,
+                WarGoalType = WarGoalType.AnnexTile
+            });
+            Assert(world.GetOrCreateRelation(0, 1).Standing == ContractMath.Clamp(preStanding + CivisConstants.BreachReputationPenalty, CivisConstants.StandingMin, CivisConstants.StandingMax),
+                "Breaching NonAggression applies BREACH_REPUTATION_PENALTY (-500)");
+            Assert(world.Polities[0].LegitimacyMilli == preLegit - 150,
+                "Breaching NonAggression reduces initiator legitimacy");
+            Assert(world.Events.Exists(e => e.StartsWith("diplomacy.treaty.broken.v1:", StringComparison.Ordinal)),
+                "Breaching NonAggression emits diplomacy.treaty.broken.v1 event");
+
+            // Ironhand has healthy FOB/HQ supply while AtWar -> AI coordinates combined-arms push
+            world.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "s4-p3-infantry-push",
+                Type = "god.spawn_unit",
+                ExpectedRevision = world.Commands.Revision,
+                SourcePolityId = 3,
+                UnitId = 5308,
+                UnitClass = UnitClass.Infantry,
+                SiteId = 321,
+                Order = UnitOrder.Hold
+            });
+            world.Sites[ironHq].SupplyLevelBp = 5000;
+            world.Sites[321].SupplyLevelBp = 5000;
+            var ironPushDecisions = LordAiPlanner.EvaluatePolity(world, grid, 3);
+            bool ironPushed = false;
+            for (int i = 0; i < ironPushDecisions.Count; i++)
+            {
+                if (ironPushDecisions[i].Action == "combined_arms_push")
+                {
+                    ironPushed = true;
+                }
+            }
+
+            Assert(ironPushed && world.Units[5308].Order == UnitOrder.CaptureSite,
+                "ActiveConflict AI Lord orders idle Infantry to CaptureSite combined-arms push");
+
+            // Ironhand has low supply (<1500) -> AI rationally negotiates peace instead of endless war
+            world.Sites[ironHq].SupplyLevelBp = 200;
+            world.Sites[321].SupplyLevelBp = 200;
+            var ironPeaceDecisions = LordAiPlanner.EvaluatePolity(world, grid, 3);
+            bool ironNegotiated = false;
+            for (int i = 0; i < ironPeaceDecisions.Count; i++)
+            {
+                if (ironPeaceDecisions[i].Action == "negotiate_peace")
+                {
+                    ironNegotiated = true;
+                }
+            }
+
+            Assert(ironNegotiated && world.GetOrCreateRelation(0, 3).State == DiplomaticState.Cooperative,
+                "Collapsed-supply AI Lord negotiates rational Peace cleanly");
+
+            // 7. 500-tick continuous multi-polity soak with strict KeyedCodec round-trip & supply overlay check
+            for (int tick = 1; tick <= 500; tick++)
+            {
+                world.CurrentTick = tick;
+                ConvoyService.AdvanceTick(world);
+                if (tick % 60 == 0)
+                {
+                    DiplomacyEngine.AdvanceDay(world, grid);
+                    LordAiPlanner.EvaluateAll(world, grid);
+                    world.Inventory.AdvanceSpoilage(world.Ledger, tick, coldChainAvailable: true);
+                    world.PruneTransientState(maxEvents: 256, maxCompletedConvoys: 128);
+                }
+
+                world.AssertAllInvariants();
+            }
+
+            Assert(world.Events.Count <= 256, "PruneTransientState bounds event growth across 500-tick soak");
+            string overlayJson = world.BuildSupplyOverlayJson();
+            Assert(overlayJson.Contains("\"world_size_meters\":57344") && overlayJson.Contains("\"sites\":["),
+                "Supply overlay JSON reports MapExt2 57344m scale and sites");
+
+            bool prevStrict = KeyedCodec.StrictTagMismatch;
+            try
+            {
+                KeyedCodec.StrictTagMismatch = true;
+                string before = world.ComputeStateChecksum();
+                using (var ms = new MemoryKeyedStream())
+                {
+                    world.Save(ms);
+                    ms.ResetForRead();
+                    CivisWorldState restored = CivisWorldState.Load(ms);
+                    Assert(string.Equals(before, restored.ComputeStateChecksum(), StringComparison.Ordinal),
+                        "500-tick continuous soak Save/Load checksum matches under strict KeyedCodec");
+                    restored.AssertAllInvariants();
+                }
+            }
+            finally
+            {
+                KeyedCodec.StrictTagMismatch = prevStrict;
+            }
         }
     }
 }

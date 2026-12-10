@@ -76,6 +76,7 @@ namespace Wsii.Civis.Core
         public CasusBelli ActiveCasusBelli = CasusBelli.None;
         public WarGoalType ActiveWarGoal = WarGoalType.None;
         public uint WarGoalTargetSiteId;
+        public uint WarGoalInitiatorPolityId = uint.MaxValue;
         public readonly List<TreatyRecord> Treaties = new List<TreatyRecord>();
     }
 
@@ -578,6 +579,7 @@ namespace Wsii.Civis.Core
             rel.ActiveWarGoal = cmd.WarGoalType == WarGoalType.None ? WarGoalType.AnnexTile : cmd.WarGoalType;
             rel.WarGoalTargetSiteId = cmd.SiteId;
             rel.WarGoalInitiatorId = cmd.SourcePolityId;
+            rel.WarGoalInitiatorPolityId = cmd.SourcePolityId;
             rel.WarscoreBp = ContractMath.Clamp(cmd.WarscoreBp, 0, CivisConstants.BasisPointsMax);
             rel.LastUpdatedTick = CurrentTick;
 
@@ -621,6 +623,7 @@ namespace Wsii.Civis.Core
             rel.WarGoalTargetSiteId = 0;
             rel.WarscoreBp = 0;
             rel.WarGoalInitiatorId = 0;
+            rel.WarGoalInitiatorPolityId = uint.MaxValue;
             rel.LastUpdatedTick = CurrentTick;
             EnsureActiveTreaty(rel, TreatyType.Peace);
 
@@ -710,11 +713,16 @@ namespace Wsii.Civis.Core
                 TariffBp = ContractMath.Clamp(cmd.TariffBp, 0, CivisConstants.BasisPointsMax),
                 TributeMinorPerCycle = Math.Max(0, cmd.TributeMinorPerCycle),
                 CycleTicks = Math.Max(0, cmd.CycleTicks),
-                MilitaryAccess = cmd.MilitaryAccess,
                 CivilianTransit = cmd.CivilianTransit,
-                AirspaceAccess = cmd.AirspaceAccess,
                 RadarSharing = cmd.RadarSharing,
-                MutualDefense = cmd.MutualDefense
+                MutualDefense = cmd.MutualDefense,
+                MilitaryAccess = cmd.MilitaryAccess
+                    || cmd.TreatyType == TreatyType.OpenBorders
+                    || cmd.TreatyType == TreatyType.Alliance,
+                AirspaceAccess = cmd.AirspaceAccess
+                    || cmd.TreatyType == TreatyType.Airspace
+                    || cmd.TreatyType == TreatyType.Alliance
+                    || cmd.TreatyType == TreatyType.Vassalage
             });
             rel.LastUpdatedTick = CurrentTick;
         }
@@ -1098,6 +1106,7 @@ namespace Wsii.Civis.Core
                     b.WriteInt64("cadence_tick", r.LastCadenceTick);
                     b.WriteInt32("warscore_bp", r.WarscoreBp);
                     b.WriteUInt32("goal_initiator", r.WarGoalInitiatorId);
+                    b.WriteUInt32("goal_initiator_polity", r.WarGoalInitiatorPolityId);
                     b.WriteInt64("trade_volume", r.TradeVolumeDeliveredMinor);
                     b.WriteByte("casus", (byte)r.ActiveCasusBelli);
                     b.WriteByte("goal", (byte)r.ActiveWarGoal);
@@ -1331,6 +1340,7 @@ namespace Wsii.Civis.Core
                         LastCadenceTick = b.GetInt64("cadence_tick", 0),
                         WarscoreBp = b.GetInt32("warscore_bp", 0),
                         WarGoalInitiatorId = b.GetUInt32("goal_initiator", 0),
+                        WarGoalInitiatorPolityId = b.GetUInt32("goal_initiator_polity", uint.MaxValue),
                         TradeVolumeDeliveredMinor = b.GetInt64("trade_volume", 0),
                         ActiveCasusBelli = (CasusBelli)b.GetByte("casus"),
                         ActiveWarGoal = (WarGoalType)b.GetByte("goal"),
@@ -1571,6 +1581,73 @@ namespace Wsii.Civis.Core
             }
             sb.Append(']');
             sb.Append('}');
+            return sb.ToString();
+        }
+
+        public void PruneTransientState(int maxEvents = 512, int maxCompletedConvoys = 256)
+        {
+            if (maxEvents >= 0 && Events.Count > maxEvents)
+            {
+                Events.RemoveRange(0, Events.Count - maxEvents);
+            }
+
+            if (maxCompletedConvoys >= 0)
+            {
+                var completedIds = new List<uint>();
+                foreach (var kv in Convoys)
+                {
+                    var st = kv.Value.Status;
+                    if (st == ConvoyStatus.Returned
+                        || st == ConvoyStatus.Interdicted
+                        || st == ConvoyStatus.Cancelled)
+                    {
+                        completedIds.Add(kv.Key);
+                    }
+                }
+
+                int excess = completedIds.Count - maxCompletedConvoys;
+                for (int i = 0; i < excess; i++)
+                {
+                    Convoys.Remove(completedIds[i]);
+                }
+            }
+        }
+
+        public string BuildSupplyOverlayJson()
+        {
+            int activeConvoys = 0;
+            foreach (var c in Convoys.Values)
+            {
+                if (c.Status == ConvoyStatus.InTransit
+                    || c.Status == ConvoyStatus.Held
+                    || c.Status == ConvoyStatus.Returning)
+                {
+                    activeConvoys++;
+                }
+            }
+
+            var sb = new StringBuilder();
+            sb.Append('{');
+            sb.Append("\"world_size_meters\":").Append(((int)WorldSizeMeters).ToString(CultureInfo.InvariantCulture)).Append(',');
+            sb.Append("\"grid_dimension\":").Append(GridDimension.ToString(CultureInfo.InvariantCulture)).Append(',');
+            sb.Append("\"active_convoys\":").Append(activeConvoys.ToString(CultureInfo.InvariantCulture)).Append(',');
+            sb.Append("\"sites\":[");
+            int idx = 0;
+            foreach (var s in Sites.Values)
+            {
+                if (idx++ > 0) sb.Append(',');
+                bool operational = ConvoyService.CanSiteSpawnOrRearm(this, s.SiteId);
+                sb.Append("{\"site_id\":").Append(s.SiteId.ToString(CultureInfo.InvariantCulture))
+                    .Append(",\"owner_polity_id\":").Append(s.OwnerPolityId.ToString(CultureInfo.InvariantCulture))
+                    .Append(",\"site_type\":\"").Append(s.Type).Append('"')
+                    .Append(",\"tile_x\":").Append(s.Tile.X.ToString(CultureInfo.InvariantCulture))
+                    .Append(",\"tile_y\":").Append(s.Tile.Y.ToString(CultureInfo.InvariantCulture))
+                    .Append(",\"health_bp\":").Append(s.HealthBp.ToString(CultureInfo.InvariantCulture))
+                    .Append(",\"supply_level_bp\":").Append(s.SupplyLevelBp.ToString(CultureInfo.InvariantCulture))
+                    .Append(",\"operational\":").Append(operational ? "true" : "false")
+                    .Append('}');
+            }
+            sb.Append("]}");
             return sb.ToString();
         }
 

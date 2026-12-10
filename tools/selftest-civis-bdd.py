@@ -170,6 +170,10 @@ def main(argv: list[str] | None = None) -> int:
         assert rc == 0 and "SLICE3-PASS" in out
         print("ok   run-slice3-rc = 0")
 
+        rc, out = _run_cli(["--base-url", base, "run-slice4"])
+        assert rc == 0 and "SLICE4-PASS" in out
+        print("ok   run-slice4-rc = 0")
+
         with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as tf:
             json.dump(
                 {
