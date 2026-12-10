@@ -16,6 +16,7 @@ namespace Wsii.Civis.Core
         public long TreasuryMinor;
         public int AggressionBp;
         public int LegitimacyMilli = 800;
+        public int GlobalStanding; // BREACH_REPUTATION_PENALTY applies here as well as pairwise standing
         public int UnrestMilli = 100;
         public int CohesionMilli = 800;
         public string ColorHex = "#2B6CB0";
@@ -50,9 +51,13 @@ namespace Wsii.Civis.Core
         public long ExpirationTick = -1;
         public int TradeRatioLoBp = 5000;
         public int TradeRatioHiBp = 5000;
+        public int TariffBp;
         public long TributeMinorPerCycle;
+        public int CycleTicks;
         public bool MilitaryAccess;
+        public bool CivilianTransit;
         public bool AirspaceAccess;
+        public bool RadarSharing;
         public bool MutualDefense;
     }
 
@@ -63,6 +68,10 @@ namespace Wsii.Civis.Core
         public int Standing;
         public int BorderTensionMilli;
         public long LastUpdatedTick;
+        public long LastCadenceTick;
+        public int WarscoreBp;
+        public uint WarGoalInitiatorId;
+        public long TradeVolumeDeliveredMinor;
         public CasusBelli ActiveCasusBelli = CasusBelli.None;
         public WarGoalType ActiveWarGoal = WarGoalType.None;
         public uint WarGoalTargetSiteId;
@@ -77,6 +86,7 @@ namespace Wsii.Civis.Core
         public UnitClass Class;
         public string ArchetypeId = "civis.land.infantry_platoon_v1";
         public uint HomeSiteId;
+        public TileCoord Tile;
         public Vec3 WorldPosition;
         public int HealthBp = CivisConstants.BasisPointsMax;
         public int MoraleBp = CivisConstants.BasisPointsMax;
@@ -209,6 +219,9 @@ namespace Wsii.Civis.Core
                 case "god.trigger_rebellion":
                     ApplyTriggerRebellion(cmd);
                     break;
+                case "god.set_relation":
+                    ApplySetRelation(cmd);
+                    break;
                 case "god.set_polity_flags":
                     ApplySetPolityFlags(cmd);
                     break;
@@ -217,6 +230,12 @@ namespace Wsii.Civis.Core
                     break;
                 case "diplomacy.declare_war":
                     ApplyDeclareWar(cmd, CasusBelli.TerritorialDispute);
+                    break;
+                case "diplomacy.set_warscore":
+                    ApplySetWarscore(cmd);
+                    break;
+                case "logistics.record_trade_delivery":
+                    ApplyRecordTradeDelivery(cmd);
                     break;
                 case "diplomacy.negotiate_peace":
                     ApplyForcePeace(cmd);
@@ -367,6 +386,7 @@ namespace Wsii.Civis.Core
                 Domain = InferDomain(cmd.UnitClass),
                 Class = cmd.UnitClass,
                 HomeSiteId = homeSite,
+                Tile = new TileCoord(cmd.TileX, cmd.TileY),
                 Order = cmd.Order
             };
         }
@@ -381,6 +401,57 @@ namespace Wsii.Civis.Core
             ApplyDeclareWar(cmd, CasusBelli.GodIntervention);
         }
 
+        private void ApplySetRelation(CivisCommandEnvelope cmd)
+        {
+            if (cmd.SourcePolityId == cmd.TargetPolityId)
+            {
+                return;
+            }
+
+            var rel = GetOrCreateRelation(cmd.SourcePolityId, cmd.TargetPolityId);
+            DiplomaticState desired = DiplomacyFsm.IsValidState(cmd.RelationState)
+                ? cmd.RelationState
+                : DiplomaticState.Cooperative;
+            if (DiplomacyFsm.CanTransition(rel.State, desired))
+            {
+                rel.State = desired;
+            }
+
+            rel.Standing = ContractMath.Clamp(
+                cmd.RelationStanding,
+                CivisConstants.StandingMin,
+                CivisConstants.StandingMax);
+            rel.LastUpdatedTick = CurrentTick;
+            if (desired == DiplomaticState.Alliance)
+            {
+                EnsureActiveTreaty(rel, TreatyType.Alliance);
+            }
+        }
+
+        private void ApplySetWarscore(CivisCommandEnvelope cmd)
+        {
+            if (cmd.SourcePolityId == cmd.TargetPolityId)
+            {
+                return;
+            }
+
+            var rel = GetOrCreateRelation(cmd.SourcePolityId, cmd.TargetPolityId);
+            rel.WarscoreBp = ContractMath.Clamp(cmd.WarscoreBp, 0, CivisConstants.BasisPointsMax);
+            rel.LastUpdatedTick = CurrentTick;
+        }
+
+        private void ApplyRecordTradeDelivery(CivisCommandEnvelope cmd)
+        {
+            if (cmd.SourcePolityId == cmd.TargetPolityId)
+            {
+                return;
+            }
+
+            var rel = GetOrCreateRelation(cmd.SourcePolityId, cmd.TargetPolityId);
+            rel.TradeVolumeDeliveredMinor += Math.Max(0, cmd.TributeMinorPerCycle);
+            rel.LastUpdatedTick = CurrentTick;
+        }
+
         private void ApplyDeclareWar(CivisCommandEnvelope cmd, CasusBelli casus)
         {
             if (cmd.SourcePolityId == cmd.TargetPolityId)
@@ -388,6 +459,7 @@ namespace Wsii.Civis.Core
                 return;
             }
 
+            CasusBelli effective = cmd.CasusBelli != CasusBelli.None ? cmd.CasusBelli : casus;
             var rel = GetOrCreateRelation(cmd.SourcePolityId, cmd.TargetPolityId);
             bool breachedBindingTreaty = false;
             for (int i = 0; i < rel.Treaties.Count; i++)
@@ -404,10 +476,12 @@ namespace Wsii.Civis.Core
                 }
             }
 
-            rel.State = DiplomaticState.ActiveConflict;
-            rel.ActiveCasusBelli = casus;
+            rel.State = DiplomacyFsm.DeclareWar(rel.State);
+            rel.ActiveCasusBelli = effective;
             rel.ActiveWarGoal = cmd.WarGoalType == WarGoalType.None ? WarGoalType.AnnexTile : cmd.WarGoalType;
             rel.WarGoalTargetSiteId = cmd.SiteId;
+            rel.WarGoalInitiatorId = cmd.SourcePolityId;
+            rel.WarscoreBp = ContractMath.Clamp(cmd.WarscoreBp, 0, CivisConstants.BasisPointsMax);
             rel.LastUpdatedTick = CurrentTick;
 
             if (breachedBindingTreaty)
@@ -420,6 +494,10 @@ namespace Wsii.Civis.Core
                 if (Polities.TryGetValue(cmd.SourcePolityId, out var initiator))
                 {
                     initiator.LegitimacyMilli = ContractMath.Clamp(initiator.LegitimacyMilli - 150, 0, CivisConstants.MilliMax);
+                    initiator.GlobalStanding = ContractMath.Clamp(
+                        initiator.GlobalStanding + CivisConstants.GlobalBreachStandingPenalty,
+                        CivisConstants.StandingMin,
+                        CivisConstants.StandingMax);
                 }
 
                 Events.Add("diplomacy.treaty.broken.v1:" + rel.Pair);
@@ -438,12 +516,16 @@ namespace Wsii.Civis.Core
             }
 
             var rel = GetOrCreateRelation(cmd.SourcePolityId, cmd.TargetPolityId);
-            rel.State = DiplomaticState.Cooperative;
+            rel.State = DiplomacyFsm.ForcePeace(rel.State);
             rel.Standing = Math.Max(rel.Standing, 200);
             rel.BorderTensionMilli = 0;
             rel.ActiveCasusBelli = CasusBelli.None;
             rel.ActiveWarGoal = WarGoalType.None;
+            rel.WarGoalTargetSiteId = 0;
+            rel.WarscoreBp = 0;
+            rel.WarGoalInitiatorId = 0;
             rel.LastUpdatedTick = CurrentTick;
+            EnsureActiveTreaty(rel, TreatyType.Peace);
 
             foreach (var unit in Units.Values)
             {
@@ -516,14 +598,320 @@ namespace Wsii.Civis.Core
             }
 
             var rel = GetOrCreateRelation(cmd.SourcePolityId, cmd.TargetPolityId);
+            bool loIsSource = rel.Pair.Lo == cmd.SourcePolityId;
             rel.Treaties.Add(new TreatyRecord
             {
                 TreatyId = NextTreatyId++,
                 Type = cmd.TreatyType,
                 Status = TreatyStatus.Active,
-                SignedTick = CurrentTick
+                SignedTick = CurrentTick,
+                ExpirationTick = cmd.CycleTicks > 0 ? CurrentTick + cmd.CycleTicks : -1,
+                TradeRatioLoBp = ContractMath.Clamp(
+                    loIsSource ? cmd.TradeRatioLoBp : cmd.TradeRatioHiBp, 0, CivisConstants.BasisPointsMax),
+                TradeRatioHiBp = ContractMath.Clamp(
+                    loIsSource ? cmd.TradeRatioHiBp : cmd.TradeRatioLoBp, 0, CivisConstants.BasisPointsMax),
+                TariffBp = ContractMath.Clamp(cmd.TariffBp, 0, CivisConstants.BasisPointsMax),
+                TributeMinorPerCycle = Math.Max(0, cmd.TributeMinorPerCycle),
+                CycleTicks = Math.Max(0, cmd.CycleTicks),
+                MilitaryAccess = cmd.MilitaryAccess,
+                CivilianTransit = cmd.CivilianTransit,
+                AirspaceAccess = cmd.AirspaceAccess,
+                RadarSharing = cmd.RadarSharing,
+                MutualDefense = cmd.MutualDefense
             });
             rel.LastUpdatedTick = CurrentTick;
+        }
+
+        private TreatyRecord EnsureActiveTreaty(DiplomaticRelationState rel, TreatyType type)
+        {
+            foreach (var t in rel.Treaties)
+            {
+                if (t.Type == type && (t.Status == TreatyStatus.Active || t.Status == TreatyStatus.Proposed))
+                {
+                    return t;
+                }
+            }
+
+            var created = new TreatyRecord
+            {
+                TreatyId = NextTreatyId++,
+                Type = type,
+                Status = TreatyStatus.Active,
+                SignedTick = CurrentTick,
+                MutualDefense = type == TreatyType.Alliance || type == TreatyType.DefensivePact,
+                MilitaryAccess = type == TreatyType.OpenBorders || type == TreatyType.Alliance,
+                CivilianTransit = type == TreatyType.OpenBorders || type == TreatyType.Alliance,
+                AirspaceAccess = type == TreatyType.Airspace || type == TreatyType.Alliance,
+                RadarSharing = type == TreatyType.Airspace || type == TreatyType.Alliance
+            };
+            rel.Treaties.Add(created);
+            return created;
+        }
+
+        private static bool HasBindingTreaty(DiplomaticRelationState rel)
+        {
+            foreach (var t in rel.Treaties)
+            {
+                if (t.Status == TreatyStatus.Active
+                    && (t.Type == TreatyType.Peace
+                        || t.Type == TreatyType.NonAggression
+                        || t.Type == TreatyType.DefensivePact
+                        || t.Type == TreatyType.Alliance))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static bool HasOpenBorders(DiplomaticRelationState rel)
+        {
+            foreach (var t in rel.Treaties)
+            {
+                if (t.Status == TreatyStatus.Active
+                    && (t.Type == TreatyType.OpenBorders || t.Type == TreatyType.Alliance)
+                    && t.MilitaryAccess)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// WBS 2.1 emergent diplomacy cadence. Derives all four observable signals directly from
+        /// on-map state, updates pairwise standing/tension, and advances the reused 8-state FSM.
+        /// No scripted timers and no floating point; DiplomacyLocked polities are skipped.
+        /// </summary>
+        public DiplomacyCadenceResult RunDiplomacyCadence(bool force = false)
+        {
+            int updated = 0;
+            int locked = 0;
+            int transitions = 0;
+
+            if (!force && (Relations.Count == 0 || CurrentTick < CivisConstants.DiplomacyCadenceTicks))
+            {
+                return new DiplomacyCadenceResult(0, 0, 0);
+            }
+
+            var tileOwner = BuildTileOwnerMap();
+            var pairList = new List<DiplomaticRelationState>(Relations.Values);
+            for (int i = 0; i < pairList.Count; i++)
+            {
+                var rel = pairList[i];
+                if (!force && CurrentTick - rel.LastCadenceTick < CivisConstants.DiplomacyCadenceTicks)
+                {
+                    continue;
+                }
+
+                if (!Polities.TryGetValue(rel.Pair.Lo, out var lo) || !Polities.TryGetValue(rel.Pair.Hi, out var hi))
+                {
+                    continue;
+                }
+
+                if ((lo.Flags & PolityFlags.DiplomacyLocked) != 0
+                    || (hi.Flags & PolityFlags.DiplomacyLocked) != 0)
+                {
+                    locked++;
+                    continue;
+                }
+
+                // Signal 1: border friction from adjacent owned tiles + near-border military/Forts.
+                var friction = new BorderFrictionSignals
+                {
+                    AdjacentBorderEdges = CountAdjacentBorderEdges(lo, hi, tileOwner),
+                    MilitaryUnitsNearBorder = CountNearBorderUnits(rel.Pair, tileOwner),
+                    FortsNearBorder = CountNearBorderForts(rel.Pair, tileOwner)
+                };
+                bool openBorders = HasOpenBorders(rel);
+                int tensionDelta = DiplomacySignals.BorderFrictionTensionDelta(friction, openBorders);
+                int tension = ContractMath.Clamp(
+                    rel.BorderTensionMilli + tensionDelta - CivisConstants.TensionDecayPerCadenceMilli,
+                    0,
+                    CivisConstants.MilliMax);
+
+                // Signal 2: trade interdependence from convoys delivered since the previous cadence.
+                long delivered = rel.TradeVolumeDeliveredMinor;
+                int tradeBonus = DiplomacySignals.TradeStandingBonus(delivered);
+                rel.TradeVolumeDeliveredMinor = 0;
+
+                // Signal 3: shared enemies actively at war with both members of the pair.
+                int sharedEnemies = CountSharedEnemies(rel.Pair);
+                int sharedEnemyBonus = DiplomacySignals.SharedEnemyStandingBonus(sharedEnemies);
+
+                // Signal 4: cultural distance produces a peace-threshold bias in [0, 3000] bp.
+                int cultureDistance = CultureProfile.FromSeed(lo.CultureSeed).DistanceMilliTo(CultureProfile.FromSeed(hi.CultureSeed));
+                int peaceBiasBp = DiplomacySignals.PeaceThresholdBiasBp(cultureDistance);
+
+                // Cultural bias only raises the war threshold; it never injects standing.
+                // Neutral Lords with no friction/trade/shared enemies therefore stay at standing 0.
+                int netStanding = tradeBonus + sharedEnemyBonus - (tensionDelta / 4);
+                if (netStanding == 0 && rel.Standing != 0)
+                {
+                    netStanding = rel.Standing > 0 ? -1 : 1; // gentle decay toward baseline 0
+                }
+
+                rel.Standing = ContractMath.Clamp(
+                    rel.Standing + netStanding,
+                    CivisConstants.StandingMin,
+                    CivisConstants.StandingMax);
+                rel.BorderTensionMilli = tension;
+
+                DiplomaticState next = DiplomacyFsm.NextOnCadence(
+                    rel.State, tension, rel.Standing, peaceBiasBp, HasBindingTreaty(rel));
+                if (next != rel.State)
+                {
+                    rel.State = next;
+                    transitions++;
+                    Events.Add("diplomacy.state.v1:" + rel.Pair + ":" + next);
+                }
+
+                rel.LastCadenceTick = CurrentTick;
+                rel.LastUpdatedTick = CurrentTick;
+                updated++;
+            }
+
+            return new DiplomacyCadenceResult(updated, locked, transitions);
+        }
+
+        private Dictionary<TileCoord, uint> BuildTileOwnerMap()
+        {
+            var map = new Dictionary<TileCoord, uint>();
+            foreach (var polity in Polities.Values)
+            {
+                foreach (var tile in polity.OwnedTiles)
+                {
+                    map[tile] = polity.PolityId;
+                }
+            }
+
+            return map;
+        }
+
+        private static int CountAdjacentBorderEdges(
+            PolityState lo, PolityState hi, Dictionary<TileCoord, uint> tileOwner)
+        {
+            int edges = 0;
+            foreach (var tile in lo.OwnedTiles)
+            {
+                if (IsAdjacentToOwner(tile, hi.PolityId, tileOwner))
+                {
+                    edges++;
+                }
+            }
+
+            return edges;
+        }
+
+        private static bool IsAdjacentToOwner(TileCoord tile, uint owner, Dictionary<TileCoord, uint> tileOwner)
+        {
+            return IsOwnedBy(tile.X - 1, tile.Y, owner, tileOwner)
+                || IsOwnedBy(tile.X + 1, tile.Y, owner, tileOwner)
+                || IsOwnedBy(tile.X, tile.Y - 1, owner, tileOwner)
+                || IsOwnedBy(tile.X, tile.Y + 1, owner, tileOwner);
+        }
+
+        private static bool IsWithinOneTileOfOwner(TileCoord tile, uint owner, Dictionary<TileCoord, uint> tileOwner)
+        {
+            for (int dx = -1; dx <= 1; dx++)
+            {
+                for (int dy = -1; dy <= 1; dy++)
+                {
+                    if (IsOwnedBy(tile.X + dx, tile.Y + dy, owner, tileOwner))
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+
+        private static bool IsOwnedBy(int x, int y, uint owner, Dictionary<TileCoord, uint> tileOwner)
+        {
+            return x >= 0 && y >= 0
+                && tileOwner.TryGetValue(new TileCoord(x, y), out uint actual)
+                && actual == owner;
+        }
+
+        private int CountNearBorderUnits(PolityPair pair, Dictionary<TileCoord, uint> tileOwner)
+        {
+            int count = 0;
+            foreach (var unit in Units.Values)
+            {
+                uint foe = unit.PolityId == pair.Lo ? pair.Hi
+                    : unit.PolityId == pair.Hi ? pair.Lo
+                    : uint.MaxValue;
+                if (foe != uint.MaxValue && IsWithinOneTileOfOwner(unit.Tile, foe, tileOwner))
+                {
+                    count++;
+                }
+            }
+
+            return count;
+        }
+
+        private int CountNearBorderForts(PolityPair pair, Dictionary<TileCoord, uint> tileOwner)
+        {
+            int count = 0;
+            foreach (var site in Sites.Values)
+            {
+                if (site.Type != SiteType.Fort)
+                {
+                    continue;
+                }
+
+                uint foe = site.OwnerPolityId == pair.Lo ? pair.Hi
+                    : site.OwnerPolityId == pair.Hi ? pair.Lo
+                    : uint.MaxValue;
+                if (foe != uint.MaxValue && IsWithinOneTileOfOwner(site.Tile, foe, tileOwner))
+                {
+                    count++;
+                }
+            }
+
+            return count;
+        }
+
+        private int CountSharedEnemies(PolityPair pair)
+        {
+            int shared = 0;
+            foreach (var other in Relations.Values)
+            {
+                if (other.Pair.Equals(pair) || other.State != DiplomaticState.ActiveConflict)
+                {
+                    continue;
+                }
+
+                if (!other.Pair.Contains(pair.Lo) && !other.Pair.Contains(pair.Hi))
+                {
+                    continue;
+                }
+
+                uint third = other.Pair.Contains(pair.Lo)
+                    ? (other.Pair.Lo == pair.Lo ? other.Pair.Hi : other.Pair.Lo)
+                    : (other.Pair.Lo == pair.Hi ? other.Pair.Hi : other.Pair.Lo);
+
+                foreach (var candidate in Relations.Values)
+                {
+                    if (candidate.Pair.Equals(pair) || candidate.State != DiplomaticState.ActiveConflict
+                        || !candidate.Pair.Contains(third))
+                    {
+                        continue;
+                    }
+
+                    uint candidateFoe = candidate.Pair.Lo == third ? candidate.Pair.Hi : candidate.Pair.Lo;
+                    if (candidateFoe == pair.Lo || candidateFoe == pair.Hi)
+                    {
+                        shared++;
+                        break;
+                    }
+                }
+            }
+
+            return shared;
         }
 
         public void Save(IKeyedWriter writer)
@@ -551,6 +939,7 @@ namespace Wsii.Civis.Core
                     b.WriteInt64("treasury_minor", p.TreasuryMinor);
                     b.WriteInt32("aggression_bp", p.AggressionBp);
                     b.WriteInt32("legitimacy_milli", p.LegitimacyMilli);
+                    b.WriteInt32("global_standing", p.GlobalStanding);
                     b.WriteInt32("unrest_milli", p.UnrestMilli);
                     b.WriteInt32("cohesion_milli", p.CohesionMilli);
                     b.WriteString("color_hex", p.ColorHex);
@@ -606,6 +995,10 @@ namespace Wsii.Civis.Core
                     b.WriteInt32("standing", r.Standing);
                     b.WriteInt32("tension_milli", r.BorderTensionMilli);
                     b.WriteInt64("updated_tick", r.LastUpdatedTick);
+                    b.WriteInt64("cadence_tick", r.LastCadenceTick);
+                    b.WriteInt32("warscore_bp", r.WarscoreBp);
+                    b.WriteUInt32("goal_initiator", r.WarGoalInitiatorId);
+                    b.WriteInt64("trade_volume", r.TradeVolumeDeliveredMinor);
                     b.WriteByte("casus", (byte)r.ActiveCasusBelli);
                     b.WriteByte("goal", (byte)r.ActiveWarGoal);
                     b.WriteUInt32("goal_site", r.WarGoalTargetSiteId);
@@ -622,9 +1015,13 @@ namespace Wsii.Civis.Core
                             tb.WriteInt64("exp_tick", tr.ExpirationTick);
                             tb.WriteInt32("ratio_lo_bp", tr.TradeRatioLoBp);
                             tb.WriteInt32("ratio_hi_bp", tr.TradeRatioHiBp);
+                            tb.WriteInt32("tariff_bp", tr.TariffBp);
                             tb.WriteInt64("tribute", tr.TributeMinorPerCycle);
+                            tb.WriteInt32("cycle_ticks", tr.CycleTicks);
                             tb.WriteBool("mil_access", tr.MilitaryAccess);
+                            tb.WriteBool("civ_transit", tr.CivilianTransit);
                             tb.WriteBool("air_access", tr.AirspaceAccess);
+                            tb.WriteBool("radar_share", tr.RadarSharing);
                             tb.WriteBool("mut_def", tr.MutualDefense);
                         });
                     }
@@ -644,6 +1041,8 @@ namespace Wsii.Civis.Core
                     b.WriteByte("class", (byte)u.Class);
                     b.WriteString("archetype", u.ArchetypeId);
                     b.WriteUInt32("home_site", u.HomeSiteId);
+                    b.WriteInt32("ux", u.Tile.X);
+                    b.WriteInt32("uy", u.Tile.Y);
                     b.WriteFloat32("wx", u.WorldPosition.X);
                     b.WriteFloat32("wy", u.WorldPosition.Y);
                     b.WriteFloat32("wz", u.WorldPosition.Z);
@@ -719,6 +1118,7 @@ namespace Wsii.Civis.Core
                         TreasuryMinor = b.GetInt64("treasury_minor"),
                         AggressionBp = b.GetInt32("aggression_bp"),
                         LegitimacyMilli = b.GetInt32("legitimacy_milli"),
+                        GlobalStanding = b.GetInt32("global_standing", 0),
                         UnrestMilli = b.GetInt32("unrest_milli"),
                         CohesionMilli = b.GetInt32("cohesion_milli"),
                         ColorHex = b.GetString("color_hex", "#2B6CB0"),
@@ -773,6 +1173,10 @@ namespace Wsii.Civis.Core
                         Standing = b.GetInt32("standing"),
                         BorderTensionMilli = b.GetInt32("tension_milli"),
                         LastUpdatedTick = b.GetInt64("updated_tick"),
+                        LastCadenceTick = b.GetInt64("cadence_tick", 0),
+                        WarscoreBp = b.GetInt32("warscore_bp", 0),
+                        WarGoalInitiatorId = b.GetUInt32("goal_initiator", 0),
+                        TradeVolumeDeliveredMinor = b.GetInt64("trade_volume", 0),
                         ActiveCasusBelli = (CasusBelli)b.GetByte("casus"),
                         ActiveWarGoal = (WarGoalType)b.GetByte("goal"),
                         WarGoalTargetSiteId = b.GetUInt32("goal_site")
@@ -789,11 +1193,15 @@ namespace Wsii.Civis.Core
                                 Status = (TreatyStatus)tb.GetByte("status"),
                                 SignedTick = tb.GetInt64("signed_tick"),
                                 ExpirationTick = tb.GetInt64("exp_tick", -1),
-                                TradeRatioLoBp = tb.GetInt32("ratio_lo_bp"),
-                                TradeRatioHiBp = tb.GetInt32("ratio_hi_bp"),
-                                TributeMinorPerCycle = tb.GetInt64("tribute"),
+                                TradeRatioLoBp = tb.GetInt32("ratio_lo_bp", 5000),
+                                TradeRatioHiBp = tb.GetInt32("ratio_hi_bp", 5000),
+                                TariffBp = tb.GetInt32("tariff_bp", 0),
+                                TributeMinorPerCycle = tb.GetInt64("tribute", 0),
+                                CycleTicks = tb.GetInt32("cycle_ticks", 0),
                                 MilitaryAccess = tb.GetBool("mil_access"),
+                                CivilianTransit = tb.GetBool("civ_transit"),
                                 AirspaceAccess = tb.GetBool("air_access"),
+                                RadarSharing = tb.GetBool("radar_share"),
                                 MutualDefense = tb.GetBool("mut_def")
                             });
                         }
@@ -816,6 +1224,7 @@ namespace Wsii.Civis.Core
                         Class = (UnitClass)b.GetByte("class"),
                         ArchetypeId = b.GetString("archetype"),
                         HomeSiteId = b.GetUInt32("home_site"),
+                        Tile = new TileCoord(b.GetInt32("ux", 0), b.GetInt32("uy", 0)),
                         WorldPosition = new Vec3(b.GetFloat32("wx"), b.GetFloat32("wy"), b.GetFloat32("wz")),
                         HealthBp = b.GetInt32("health_bp"),
                         MoraleBp = b.GetInt32("morale_bp"),
@@ -923,6 +1332,10 @@ namespace Wsii.Civis.Core
                     .Append(",\"polity_hi\":").Append(r.Pair.Hi)
                     .Append(",\"diplomatic_state\":\"").Append(r.State).Append('"')
                     .Append(",\"standing\":").Append(r.Standing)
+                    .Append(",\"border_tension_milli\":").Append(r.BorderTensionMilli)
+                    .Append(",\"warscore_bp\":").Append(r.WarscoreBp)
+                    .Append(",\"active_casus_belli\":\"").Append(r.ActiveCasusBelli).Append('"')
+                    .Append(",\"active_war_goal\":\"").Append(r.ActiveWarGoal).Append('"')
                     .Append('}');
             }
             sb.Append("],");

@@ -12,6 +12,26 @@ namespace Wsii.Civis.Core
         public const int StandingMin = -1000;
         public const int StandingMax = 1000;
         public const int BreachReputationPenalty = -500;
+
+        // WBS 2.1: deterministic 4-signal diplomacy cadence thresholds (all integer).
+        public const int DiplomacyCadenceTicks = 240; // 1 in-game day at 4 ticks/minute
+        public const int MaxTensionDeltaPerCadenceMilli = 1000;
+        public const int TensionPerBorderEdgeMilli = 20;
+        public const int TensionPerUnitNearBorderMilli = 45;
+        public const int TensionPerFortNearBorderMilli = 60;
+        public const int OpenBordersTensionReliefMilli = 80;
+        public const int TensionDecayPerCadenceMilli = 20;
+        public const int TradeVolumeMinorPerStandingPoint = 100000;
+        public const int MaxTradeStandingBonus = 30;
+        public const int StandingPerSharedEnemy = 10;
+        public const int MaxSharedEnemyStandingBonus = 40;
+        public const int MaxPeaceThresholdBiasBp = 3000;
+        public const int StrainedTensionMilli = 200;
+        public const int SanctionTensionMilli = 500;
+        public const int EscalationTensionBaseMilli = 800;
+        public const int EscalationTensionFloorMilli = 500;
+        public const int GlobalBreachStandingPenalty = -100;
+
         public const int MoraleBreakThresholdBp = 2000;
         public const int MaxFieldsPerBlock = 4096;
         public const int MaxBufferElements = 100000;

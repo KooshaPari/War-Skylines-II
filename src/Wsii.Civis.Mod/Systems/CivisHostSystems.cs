@@ -25,6 +25,12 @@ namespace Wsii.Civis.Mod.Systems
             SimulationTicks++;
             State.CurrentTick = SimulationTicks;
 
+            // WBS 2.1: run the deterministic 4-signal diplomacy cadence on its integer tick.
+            if (SimulationTicks % CivisConstants.DiplomacyCadenceTicks == 0)
+            {
+                State.RunDiplomacyCadence();
+            }
+
             if (SimulationTicks % 256 == 0)
             {
                 Mod.Log.Info("heartbeat phase=GameSimulation ticks=" + SimulationTicks);
