@@ -20,7 +20,8 @@ namespace Wsii.Civis.Mod.Systems
             base.OnCreate();
             _simSystem = World.GetOrCreateSystemManaged<CivisSimulationSystem>();
             int dim = _simSystem != null && _simSystem.State != null ? _simSystem.State.GridDimension : 23;
-            _waterGrid = new WaterNavGrid(dim);
+            _waterGrid = new WaterNavGrid(dim, dim, new DeepWaterDepthField(),
+                new OpenShorelineSampler(), NavalConstants.CellSizeCm);
         }
 
         protected override void OnUpdate()
@@ -31,9 +32,11 @@ namespace Wsii.Civis.Mod.Systems
             }
 
             CivisWorldState world = _simSystem.State;
-            if (_waterGrid == null || _waterGrid.GridDimension != world.GridDimension)
+            if (_waterGrid == null || _waterGrid.Width != world.GridDimension
+                || _waterGrid.Height != world.GridDimension)
             {
-                _waterGrid = new WaterNavGrid(world.GridDimension);
+                _waterGrid = new WaterNavGrid(world.GridDimension, world.GridDimension,
+                    new DeepWaterDepthField(), new OpenShorelineSampler(), NavalConstants.CellSizeCm);
             }
 
             foreach (var unit in world.Units.Values)

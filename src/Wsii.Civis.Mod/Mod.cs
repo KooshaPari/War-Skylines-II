@@ -6,6 +6,7 @@ using Game.Modding;
 using Game.SceneFlow;
 using Wsii.Civis.Mod.Systems;
 using Wsii.Civis.Mod.TestBridge;
+using Wsii.Civis.Mod.UI;
 
 namespace Wsii.Civis.Mod
 {

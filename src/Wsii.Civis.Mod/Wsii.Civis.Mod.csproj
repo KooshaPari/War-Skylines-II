@@ -38,6 +38,7 @@
     <Reference Include="Unity.Collections"><HintPath>$(GameManaged)\Unity.Collections.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Unity.Mathematics"><HintPath>$(GameManaged)\Unity.Mathematics.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Colossal.Core"><HintPath>$(GameManaged)\Colossal.Core.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Colossal.Mathematics"><HintPath>$(GameManaged)\Colossal.Mathematics.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Colossal.Entities"><HintPath>$(GameManaged)\Colossal.Entities.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Colossal.IO.AssetDatabase"><HintPath>$(GameManaged)\Colossal.IO.AssetDatabase.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Colossal.Logging"><HintPath>$(GameManaged)\Colossal.Logging.dll</HintPath><Private>false</Private></Reference>
