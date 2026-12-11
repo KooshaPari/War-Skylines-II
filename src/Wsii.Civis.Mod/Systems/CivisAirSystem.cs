@@ -2,6 +2,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Reflection;
 using Game;
+using Wsii.Civis.Core;
 using Wsii.Civis.Core.Air;
 
 namespace Wsii.Civis.Mod.Systems

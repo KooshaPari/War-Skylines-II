@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using System.Reflection;
 using Game;
+using Game.Simulation;
 using Wsii.Civis.Core;
 
 namespace Wsii.Civis.Mod.Systems
