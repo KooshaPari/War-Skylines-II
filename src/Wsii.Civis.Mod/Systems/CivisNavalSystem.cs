@@ -1,5 +1,6 @@
 using Game;
 using Wsii.Civis.Core;
+using Wsii.Civis.Core.Naval;
 
 namespace Wsii.Civis.Mod.Systems
 {
