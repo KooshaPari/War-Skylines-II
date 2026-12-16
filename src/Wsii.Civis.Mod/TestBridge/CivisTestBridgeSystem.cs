@@ -92,7 +92,17 @@ namespace Wsii.Civis.Mod.TestBridge
                 }
                 catch (Exception ex)
                 {
-                    WriteJson(req.Context.Response, 500, "{\"ok\":false,\"error\":\"" + Escape(ex.Message) + "\"}");
+                    // The client may have disconnected before the main thread drained this
+                    // request. Never let a dead response turn a handled error into a new
+                    // exception on every ECS update tick.
+                    try
+                    {
+                        WriteJson(req.Context.Response, 500, "{\"ok\":false,\"error\":\"" + Escape(ex.Message) + "\"}");
+                    }
+                    catch (Exception)
+                    {
+                        // The request is already gone; drop it.
+                    }
                 }
             }
         }
@@ -381,13 +391,27 @@ namespace Wsii.Civis.Mod.TestBridge
 
         private static void WriteJson(HttpListenerResponse response, int statusCode, string json)
         {
-            byte[] bytes = Encoding.UTF8.GetBytes(json ?? "{}");
-            response.StatusCode = statusCode;
-            response.ContentType = "application/json; charset=utf-8";
-            response.ContentLength64 = bytes.Length;
-            using (Stream output = response.OutputStream)
+            if (response == null)
             {
-                output.Write(bytes, 0, bytes.Length);
+                return;
+            }
+
+            byte[] bytes = Encoding.UTF8.GetBytes(json ?? "{}");
+            try
+            {
+                response.StatusCode = statusCode;
+                response.ContentType = "application/json; charset=utf-8";
+                response.ContentLength64 = bytes.Length;
+                using (Stream output = response.OutputStream)
+                {
+                    output.Write(bytes, 0, bytes.Length);
+                }
+            }
+            catch (Exception)
+            {
+                // A test client can disconnect while its request waits on the game's main
+                // thread queue. Writing to a disposed HttpListenerResponse must never fail
+                // the owning ECS system update.
             }
         }
 
