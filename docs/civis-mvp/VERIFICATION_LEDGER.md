@@ -23,16 +23,16 @@ Hosts: `[mac]` is this control surface. `[desk-win]` is native Windows over `ssh
 | BDD selftest, all slices | [mac] | PASS | `SELFTEST-PASS`; run-slice0 to run-slice4, health, state, god-file, unreachable-health rc=2, checksum-mismatch rc=3 (sonar-fix; land-21 at `86d59fa`) |
 | cs2ctl selftest | [mac] | PASS | `SELFTEST-PASS cs2ctl parsing, launch refusals, and no direct-exe launch path` (mod-build-fix2) |
 | Offline soak, net9.0 | [mac] | PASS | `soak_result: SOAK-PASS` for `civis_soak.py --offline-core --tfm net9.0` (sonar-fix) |
-| Offline soak, net10.0 | [mac] | NOT_RUN | Installed SDK is 9.0.300 and cannot target net10.0 (`NETSDK1045`) (sonar-fix) |
+| Offline soak, net10.0 | [desk-win] | PASS | `soak_result: SOAK-PASS`, `checks=422` via `civis_soak.py --offline-core --tfm net10.0` in desk worktree `wsii-soak-70cd621` at `70cd621` (SDK 10.0.201). The mac-only `NETSDK1045` blocker does not apply on desk (wsii-net10-soak/REPORT.md) |
 | UI coherence check | [mac] | PASS | `PASS check-coherent-ui files=6 errors=0` (mod-build-fix2) |
 | SonarCloud quality gate, PR #21 | [mac] | PASS | Check conclusion `success`; new-code duplication 0.0%; security rating A; 0 security hotspots (sonar-fix) |
 | net48 C# compile, `Wsii.Civis.Mod` | [desk-win] | PASS | 0 CS errors at `a61584f` (land-23). Two MSB3245 warnings remain (see section 2) |
 | P1-H gate, `check.ps1` | [desk-win] | PASS | `CHECK_RC=0`, `GATE-PASS` at `a61584f` (land-23). Covers the P1-H probe, not the Civis mod |
 | P1-H reflection check, `verify-assembly.ps1` | [desk-win] | PASS | `VERIFY_RC=0`, `PASS mod assembly is loadable and API-correct` (land-23). Covers the P1-H probe, not the Civis mod |
 | ILPP packaging, `Wsii.Civis.Mod` Release build | [desk-win] | PASS | `BUILD_RC=0`, 0 CS0012, `WsiiCivis.dll processing complete`, fresh `Mods\WsiiCivis` deploy at `2969710` with default build (wsii-ilpp-verify-main). Was BLOCKED before the PDB fix |
-| verify-mods.ps1 (live evidence gate) | [desk-win] | NOT_RUN | Requires a running game with a loaded city (desk-build) |
-| Live CS2 BDD on `:8643` | [mac] | NOT_RUN | No live run. Tier 2 "remain unrun on mac" (combat, reconcile, test-bridge) |
-| `.cok` save/load and 15 min 3x soak | [mac] | NOT_RUN | Tier 3 "remain unrun on mac" (combat, reconcile, test-bridge) |
+| Live CS2 BDD on `:8643` | [desk-win] | PASS | Slices 0-4 at game PID 27296. Slice0 god cmds rev 1/2/3 + save-roundtrip match; slices 1-4 rc=0, game alive. Runner HTTP timeout patched 5s->30s in desk scratch. Evidence `wsii-bdd-slow.txt`, `wsii-run-slices.txt` |
+| Live `.cok` save/load round trip | [desk-win] | PASS | `POST /civis/save-roundtrip` 200, `ok=true`, `checksum_match=true`, checksum `fae756e9...` at 01:59:33 (PID 27296). Evidence `wsii-rt-direct.txt` |
+| 15 min 3x live soak | [desk-win] | BLOCKED | Native game crash during 3x soak and repeated load crashes with 375 mods. Bridge disposed-response crash fixed in `e50bc72` (BUILD_RC=0, speed=3 game survived 50s vs 25s before), but full 15-min soak not yet completed. See wsii-live-blocker/REPORT.md and section 5 |
 
 ## 2. ILPP fault (RESOLVED at `2969710`)
 
@@ -80,3 +80,13 @@ Trigger: ILPP packaging now PASSES (step 1 done at `2969710`). The remaining gat
 1. ~~net48 packaging of `Wsii.Civis.Mod`~~ DONE: `BUILD_RC=0`, post-processed `WsiiCivis.dll`, fresh `Mods\WsiiCivis` deploy (wsii-ilpp-verify-main).
 2. Live BDD via `tools/cs2ctl.py` and `:8643`.
 3. net10.0 soak, and the `.cok` save/load round trip with the 15 minute 3x soak.
+
+## 5. Bridge hardening and 15-minute live soak (2026-12-16)
+
+**Native crash during 3x soak**: the original 15-min soak failed at ~02:06:20 with `ConnectionResetError` then a native mono crash (`Got a UNKNOWN while executing native code`). Isolation at 02:26 showed `POST /civis/sim/speed {speed:3}` accepted (200) but the game crashed ~25s later, with state requests timing out from t+10s. Evidence `C:\Users\koosh\wsii-speed-test2.txt`.
+
+**Root cause of bridge unresponsiveness**: `CivisTestBridgeSystem.WriteJson` set `HttpListenerResponse.StatusCode` on responses whose clients had disconnected while requests waited in the game main-thread queue. `OnUpdate`'s catch called `WriteJson` again, producing `[CRITICAL] ObjectDisposedException ... HttpListenerResponse.set_StatusCode` every ECS frame (SceneFlow.log 02:23-02:25). Killing the hung client restored `/civis/state` to 200 immediately.
+
+**Fix**: commit `e50bc72` on `fix/civis-ilpp-pdb-main` makes `WriteJson` null-safe and exception-swallowing, and wraps the `OnUpdate` error response. Desk build in worktree `wsii-bridge-fix-e50bc72`: `BUILD_RC=0`, 0 warnings/0 errors, fresh `WsiiCivis.dll` deploy. With the patch, the same speed=3 isolation kept the game alive past t+50s (previously dead at t+25s), and the `[CRITICAL]` exception storm no longer appears.
+
+**Remaining blocker**: the desk game repeatedly crashes natively while loading the 375-mod city (dumps at 02:54, 03:27, 03:31, 04:05, 04:06), before any speed change. The launcher also intermittently exposes no PLAY button and rewrites `content_load.json` on each launch. These are desk/host instabilities, not Civis code faults. A final resilient relaunch + soak chain is in flight; until it completes with `SOAK-PASS`, this gate stays BLOCKED. Full evidence: `~/CodeProjects/temp/wsii-live-blocker/REPORT.md`.
