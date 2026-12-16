@@ -110,3 +110,17 @@ Do **not** advance to Slice `N+1` until Slice `N`'s gate passes with logged evid
   "expected_cp_sigma": 4.65
 }
 ```
+
+---
+
+## 6. Implementation & Verification Status Ledger
+
+| WBS Range | Status (`[mac]` Offline) | Status (`[desk-win]` Live CS2) | Notes |
+|---|---|---|---|
+| `0.1` Repo Hygiene | **DONE** (PR `#1`) | Verified on checkout | Consolidated `wsii-p1h/` v0.2.0 files & removed duplicate subtrees |
+| `1.1`, `1.2` Toolchain & `:8643` Bridge | **DONE** (PR `#4`, `#24`, `2969710`) | `Wsii.Civis.Mod` Release + ILPP **PASS**; live HTTP pending | Multi-target Core (`net8.0;netstandard2.1;net48`); portable PDB fixes ILPP; `IDefaultSerializable` framed save hardened |
+| `1.3`, `2.1`, `2.2` Diplomacy & Chrome-49 UI | **DONE** (PR `#10`) | Pending `npm run build` + live CS2 session | Coherent UI lint (`files=6 errors=0`) & 4/4 parity tests PASS |
+| `2.3` Integer Ledger, FIFO & Convoys | **DONE** (PR `#12`, `#21`) | Pending live CS2 session | Double-entry per-owner zero-sum + FIFO book-to-lot parity verified |
+| `3.1`, `3.2` Land Combat & Littoral Navy | **DONE** (PR `#11`, `#13`, `#15`, `#22`, `#23`) | Pending live CS2 session | Direct-drive ray-fan, infantry cover/capture, `WaterNavGrid` draft/beachhead & zero-orphan embarkation |
+| `3.3`, `4.1` Airbases/IADS ROE & Lord AI | **DONE** (PR `#17`, `#19`, hardening branch) | Pending live CS2 session | RTB airfield diversion, depot resupply fallback, peacetime automated `TradeConvoy`, monotonic `AllocateTreatyId()` |
+| `4.2`, `4.3` Overlay, Live BDD & 3× Soak | Offline soak & stub BDD **PASS** | `scripts/verify-civis-desk.ps1` + live `.cok`/3× soak **NOT_RUN** | See [`VERIFICATION_LEDGER.md`](./VERIFICATION_LEDGER.md) for host-attributed gate evidence |

@@ -30,6 +30,7 @@ namespace Wsii.Civis.Core.Tests
             _checks += PlannerTests.Run();
             _checks += FoldedSliceTests.Run();
             TestSlice4AirbasesIadsLordAiAndContinuousSoak();
+            TestHardeningEdgeCasesAndFramedSerialization();
 
             Console.WriteLine("PASS Wsii.Civis.Core.Tests checks=" + _checks);
             return 0;
@@ -1662,6 +1663,230 @@ namespace Wsii.Civis.Core.Tests
             {
                 KeyedCodec.StrictTagMismatch = prevStrict;
             }
+        }
+
+        private static void TestHardeningEdgeCasesAndFramedSerialization()
+        {
+            var world = new CivisWorldState();
+            var grid = world.GetTileGrid();
+
+            // 1. Monotonic unique TreatyId allocation across propose_treaty, peace/vassalize, and LordAiPlanner
+            world.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "h-spawn-1",
+                Type = "god.spawn_polity",
+                ExpectedRevision = world.Commands.Revision,
+                SourcePolityId = 1,
+                Name = "Lord One",
+                PolityType = PolityType.Lord,
+                TileX = 4,
+                TileY = 4,
+                PolityFlags = PolityFlags.AiEnabled | PolityFlags.TradeEnabled
+            });
+            world.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "h-spawn-2",
+                Type = "god.spawn_polity",
+                ExpectedRevision = world.Commands.Revision,
+                SourcePolityId = 2,
+                Name = "Lord Two",
+                PolityType = PolityType.Lord,
+                TileX = 18,
+                TileY = 18,
+                PolityFlags = PolityFlags.AiEnabled | PolityFlags.TradeEnabled
+            });
+
+            uint hq1 = world.Polities[1].HqSiteId;
+            uint hq2 = world.Polities[2].HqSiteId;
+            world.Routes.AddEdge("h-p1-p2", hq1, hq2, 4);
+
+            world.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "h-t1",
+                Type = "diplomacy.propose_treaty",
+                ExpectedRevision = world.Commands.Revision,
+                SourcePolityId = 0,
+                TargetPolityId = 1,
+                TreatyType = TreatyType.OpenBorders
+            });
+            DiplomacyEngine.ResolveWarGoalAndSignPeace(world, 0, 1, WarGoalType.Vassalize, hq1);
+            LordAiPlanner.EvaluatePolity(world, grid, 2);
+
+            var seenTreatyIds = new HashSet<uint>();
+            foreach (var rel in world.Relations.Values)
+            {
+                for (int i = 0; i < rel.Treaties.Count; i++)
+                {
+                    Assert(seenTreatyIds.Add(rel.Treaties[i].TreatyId),
+                        "TreatyId " + rel.Treaties[i].TreatyId + " must be globally unique across all relations");
+                }
+            }
+
+            // 2. MemoryKeyedStream(byte[]) read-only framed round-trip & write guard
+            string beforeChecksum = world.ComputeStateChecksum();
+            byte[] framedBytes;
+            using (var writeMs = new MemoryKeyedStream())
+            {
+                world.Save(writeMs);
+                framedBytes = writeMs.ToArray();
+            }
+
+            bool prevStrict = KeyedCodec.StrictTagMismatch;
+            try
+            {
+                KeyedCodec.StrictTagMismatch = true;
+                using (var readMs = new MemoryKeyedStream(framedBytes))
+                {
+                    AssertThrows<InvalidOperationException>(() => readMs.Write(42),
+                        "Read-only MemoryKeyedStream rejects writes");
+                    CivisWorldState restored = CivisWorldState.Load(readMs);
+                    Assert(string.Equals(beforeChecksum, restored.ComputeStateChecksum(), StringComparison.Ordinal),
+                        "Read-only MemoryKeyedStream framed load preserves exact checksum");
+                    restored.AssertAllInvariants();
+                }
+            }
+            finally
+            {
+                KeyedCodec.StrictTagMismatch = prevStrict;
+            }
+
+            // 3. AirCombatEngine RTB airfield diversion when primary HomeSite Airfield is destroyed
+            world.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "h-p0-af-primary",
+                Type = "god.place_base_site",
+                ExpectedRevision = world.Commands.Revision,
+                SourcePolityId = 0,
+                SiteId = 130,
+                SiteType = SiteType.Airfield,
+                TileX = 11,
+                TileY = 12
+            });
+            world.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "h-p0-af-alt",
+                Type = "god.place_base_site",
+                ExpectedRevision = world.Commands.Revision,
+                SourcePolityId = 0,
+                SiteId = 131,
+                SiteType = SiteType.Airfield,
+                TileX = 12,
+                TileY = 12
+            });
+            world.Inventory.AddLot("polity:0", "site:131", 131, "air_munitions", 6, 8000, 0, "h-alt-airmun");
+            world.Inventory.AddLot("polity:0", "site:131", 131, "fuel", 6, 1800, 0, "h-alt-fuel");
+            world.Ledger.Post("polity:0", "inventory", "opening_equity", (6 * 8000) + (6 * 1800), "h_alt_stock", 0);
+            world.Sites[131].SupplyLevelBp = world.Inventory.ComputeSiteSupplyLevelBp(131);
+
+            world.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "h-p0-jet",
+                Type = "god.spawn_unit",
+                ExpectedRevision = world.Commands.Revision,
+                SourcePolityId = 0,
+                UnitId = 5190,
+                UnitClass = UnitClass.Fighter,
+                SiteId = 130,
+                Order = UnitOrder.RTB
+            });
+
+            world.Sites[130].HealthBp = 0;
+            Assert(AirCombatEngine.ExecuteAirRtbAndRearm(world, 5190, 2, 2),
+                "Destroyed home Airfield diverts RTB aircraft to alternate friendly supplied Airfield");
+            Assert(world.Units[5190].HomeSiteId == 131
+                && world.Units[5190].Order == UnitOrder.Hold
+                && world.Events.Contains("air.rtb.diverted.v1:5190:131"),
+                "Diverted RTB updates HomeSiteId and emits air.rtb.diverted.v1");
+            Assert(world.Inventory.QuantityAtSite(131, "air_munitions") == 4
+                && world.Inventory.QuantityAtSite(131, "fuel") == 4,
+                "Diverted RTB consumes physical stock at alternate Airfield");
+
+            world.Sites[131].HealthBp = 0;
+            world.Units[5190].Order = UnitOrder.RTB;
+            Assert(!AirCombatEngine.ExecuteAirRtbAndRearm(world, 5190, 2, 2),
+                "RTB fails cleanly when no operational friendly Airfield remains");
+
+            // 4. LordAiPlanner SupplyDepot resupply fallback & peacetime automated TradeConvoy dispatch
+            world.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "h-p2-depot",
+                Type = "god.place_base_site",
+                ExpectedRevision = world.Commands.Revision,
+                SourcePolityId = 2,
+                SiteId = 260,
+                SiteType = SiteType.SupplyDepot,
+                TileX = 17,
+                TileY = 18
+            });
+            world.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "h-p2-fob",
+                Type = "god.place_base_site",
+                ExpectedRevision = world.Commands.Revision,
+                SourcePolityId = 2,
+                SiteId = 261,
+                SiteType = SiteType.FOB,
+                TileX = 16,
+                TileY = 18
+            });
+            world.Sites[261].SupplyLevelBp = 400;
+
+            world.Inventory.AddLot("polity:2", "site:260", 260, "small_arms_ammo", 25, 2500, 0, "h-p2-depot-ammo");
+            world.Inventory.AddLot("polity:2", "site:" + hq2, hq2, "food", 30, 1200, 0, "h-p2-hq-food");
+            world.Ledger.Post("polity:2", "inventory", "opening_equity", (25 * 2500) + (30 * 1200), "h_p2_stock", 0);
+            world.Sites[260].SupplyLevelBp = world.Inventory.ComputeSiteSupplyLevelBp(260);
+            world.Sites[hq2].SupplyLevelBp = world.Inventory.ComputeSiteSupplyLevelBp(hq2);
+            world.Routes.AddEdge("h-p2-depot-fob", 260, 261, 2);
+
+            // Establish active Trade treaty between Lord 2 and Lord 1
+            world.AdmitAndApply(new CivisCommandEnvelope
+            {
+                CommandId = "h-trade-1-2",
+                Type = "diplomacy.propose_treaty",
+                ExpectedRevision = world.Commands.Revision,
+                SourcePolityId = 2,
+                TargetPolityId = 1,
+                TreatyType = TreatyType.Trade
+            });
+
+            var p2Decisions = LordAiPlanner.EvaluatePolity(world, grid, 2);
+            bool usedDepotFallback = false;
+            bool dispatchedTrade = false;
+            for (int i = 0; i < p2Decisions.Count; i++)
+            {
+                if (p2Decisions[i].Action == "dispatch_resupply" && p2Decisions[i].TargetSiteId == 261)
+                {
+                    usedDepotFallback = true;
+                }
+                if (p2Decisions[i].Action == "dispatch_trade" && p2Decisions[i].TargetPolityId == 1)
+                {
+                    dispatchedTrade = true;
+                }
+            }
+
+            Assert(usedDepotFallback, "LordAiPlanner falls back to SupplyDepot when MainHQ lacks ordnance");
+            Assert(dispatchedTrade, "LordAiPlanner dispatches peacetime TradeConvoy for Cooperative neighbor with Trade treaty");
+
+            for (int t = 0; t < 10; t++)
+            {
+                world.CurrentTick++;
+                ConvoyService.AdvanceTick(world);
+            }
+
+            bool tradeArrivedOrReturning = false;
+            foreach (var c in world.Convoys.Values)
+            {
+                if (c.Kind == SliceConvoyKind.Trade
+                    && c.OwnerPolityId == 2
+                    && c.CounterpartyPolityId == 1
+                    && (c.Status == ConvoyStatus.Returning || c.Status == ConvoyStatus.Returned))
+                {
+                    tradeArrivedOrReturning = true;
+                }
+            }
+
+            Assert(tradeArrivedOrReturning, "Automated peacetime TradeConvoy physically arrives and settles across road ticks");
+            world.AssertAllInvariants();
         }
     }
 }
