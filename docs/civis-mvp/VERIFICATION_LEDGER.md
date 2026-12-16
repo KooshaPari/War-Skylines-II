@@ -1,6 +1,6 @@
 # Civis MVP Verification Ledger
 
-Scope: verification state of the Civis MVP on `main`, as of `a61584f` (PR #23 squash merge).
+Scope: verification state of the Civis MVP on `main`, as of `2969710` (ILPP PDB fix; prior baseline `a61584f`, PR #23 squash merge).
 Sources: Mac lane reports under `~/CodeProjects/temp/` (`wsii-land-21`, `wsii-sonar-fix`, `wsii-desk-build`, `wsii-land-22-rebuild`, `wsii-mod-build-fix2`, `wsii-land-23-rebuild`, `wsii-ilpp-diagnose`, `wsii-ilpp-control`, `wsii-ilpp-repair-resume`, `wsii-ilpp-cache-rebuild`, `wsii-toolchain-reset`, `wsii-ilpp-canonical-seed`) plus `wsii-combat`, `wsii-reconcile`, `wsii-test-bridge` for the live-run status.
 
 Hosts: `[mac]` is this control surface. `[desk-win]` is native Windows over `ssh desk`.
@@ -29,14 +29,18 @@ Hosts: `[mac]` is this control surface. `[desk-win]` is native Windows over `ssh
 | net48 C# compile, `Wsii.Civis.Mod` | [desk-win] | PASS | 0 CS errors at `a61584f` (land-23). Two MSB3245 warnings remain (see section 2) |
 | P1-H gate, `check.ps1` | [desk-win] | PASS | `CHECK_RC=0`, `GATE-PASS` at `a61584f` (land-23). Covers the P1-H probe, not the Civis mod |
 | P1-H reflection check, `verify-assembly.ps1` | [desk-win] | PASS | `VERIFY_RC=0`, `PASS mod assembly is loadable and API-correct` (land-23). Covers the P1-H probe, not the Civis mod |
-| ILPP packaging, `Wsii.Civis.Mod` Release build | [desk-win] | BLOCKED | `BUILD_RC=1`, MSB3073 from `ModPostProcessor` (section 2). Reproduced in all repair runs |
+| ILPP packaging, `Wsii.Civis.Mod` Release build | [desk-win] | PASS | `BUILD_RC=0`, 0 CS0012, `WsiiCivis.dll processing complete`, fresh `Mods\WsiiCivis` deploy at `2969710` with default build (wsii-ilpp-verify-main). Was BLOCKED before the PDB fix |
 | verify-mods.ps1 (live evidence gate) | [desk-win] | NOT_RUN | Requires a running game with a loaded city (desk-build) |
 | Live CS2 BDD on `:8643` | [mac] | NOT_RUN | No live run. Tier 2 "remain unrun on mac" (combat, reconcile, test-bridge) |
 | `.cok` save/load and 15 min 3x soak | [mac] | NOT_RUN | Tier 3 "remain unrun on mac" (combat, reconcile, test-bridge) |
 
-## 2. ILPP fault
+## 2. ILPP fault (RESOLVED at `2969710`)
 
-**Exception (identical in every build run):**
+**Root cause (IL-verified with `ilspycmd -il` on `Unity.Entities.CodeGen.dll`, RVA 0x42e0):** `EntitiesILPostProcessors.AssemblyDefinitionFor` calls `Enumerable.ToArray` on `compiledAssembly.InMemoryAssembly.PdbData` (IL_0018). The Civis csproj set `<DebugType>none</DebugType>`, so no PDB was emitted and `PdbData` was null, producing `ArgumentNullException (Parameter 'source')`. The reference list was never involved.
+
+**Fix:** `src/Wsii.Civis.Mod/Wsii.Civis.Mod.csproj` line 19 changed `<DebugType>none</DebugType>` to `<DebugType>portable</DebugType>` (commit `2969710`). Verified: default `dotnet build ... -c Release` with no override gives `BUILD_RC=0`, no CS0012, ILPP complete, and a fresh Civis deploy (wsii-ilpp-verify-main).
+
+**Historical exception (before the fix):**
 
 ```
 Unity.Entities.CodeGen.EntitiesILPostProcessors: ILPostProcessor has thrown an exception:
@@ -45,11 +49,11 @@ System.ArgumentNullException: Value cannot be null. (Parameter 'source')
    at Unity.Entities.CodeGen.EntitiesILPostProcessors.AssemblyDefinitionFor(ICompiledAssembly compiledAssembly)
 ```
 
-Build stops with `Mod.targets(103,5): error MSB3073 ... ModPostProcessor.exe ... exited with code -1`. C# compilation succeeds with 0 CS errors.
+Build used to stop with `Mod.targets(103,5): error MSB3073 ... ModPostProcessor.exe ... exited with code -1`. C# compilation always succeeded with 0 CS errors.
 
-**Two MSB3245 warnings:** `Colossal.Entities` and `Colossal.Serialization.Entities` are not in the CS2 `Managed` folder. Neither is referenced by source, and both are dropped from the ILPP `-r` list (ilpp-diagnose). They are not the cause.
+**Two MSB3245 warnings remain (non-causal, non-fatal):** `Colossal.Entities` and `Colossal.Serialization.Entities` are not in the CS2 `Managed` folder. Neither is referenced by source, and both are dropped from the ILPP `-r` list (ilpp-diagnose). Build succeeds with these warnings after the PDB fix.
 
-**Proof the fault is environmental:** A one-class control mod (`WsiiIlppControl`, one empty static class, no ECS, Jobs or Burst types) imports the same `Mod.props` and `Mod.targets`. It fails with the identical `ArgumentNullException` at `AssemblyDefinitionFor` and `BUILD_RC=1` (ilpp-control). `Wsii.P1H` builds clean but does not import `Mod.targets`, so it is not a valid control (ilpp-diagnose).
+**Earlier hypothesis, now superseded:** the fault was called environmental because a one-class control mod (`WsiiIlppControl`) hit the identical exception. That was consistent with a shared project setting, not proof of environment: the shared cause was `DebugType=none` in the imported configuration. `Wsii.P1H` builds clean because it does not import `Mod.targets` (ilpp-diagnose).
 
 **Repair attempts:**
 
@@ -71,8 +75,8 @@ Build stops with `Mod.targets(103,5): error MSB3073 ... ModPostProcessor.exe ...
 
 ## 4. Resume trigger and order
 
-Trigger: a working ILPP control. Either a fresh CS2 modding toolchain install, or a known-good ILPP mod that builds on `[desk-win]`.
+Trigger: ILPP packaging now PASSES (step 1 done at `2969710`). The remaining gates are the live run and soak.
 
-1. net48 packaging of `Wsii.Civis.Mod` (`BUILD_RC=0`, post-processed `WsiiCivis.dll`).
+1. ~~net48 packaging of `Wsii.Civis.Mod`~~ DONE: `BUILD_RC=0`, post-processed `WsiiCivis.dll`, fresh `Mods\WsiiCivis` deploy (wsii-ilpp-verify-main).
 2. Live BDD via `tools/cs2ctl.py` and `:8643`.
 3. net10.0 soak, and the `.cok` save/load round trip with the 15 minute 3x soak.
