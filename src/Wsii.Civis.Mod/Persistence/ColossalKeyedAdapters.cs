@@ -1,41 +1,52 @@
+using System;
+using System.IO;
 using Colossal.Serialization.Entities;
 using Wsii.Civis.Core;
 
 namespace Wsii.Civis.Mod.Persistence
 {
-    public sealed class ColossalKeyedWriter : IKeyedWriter
+    /// <summary>
+    /// Non-boxing generic length-framed save/load bridge over Colossal IWriter/IReader
+    /// backed by MemoryKeyedStream and KeyedCodec. Passing generic TWriter/TReader avoids
+    /// boxing mutable struct readers/writers inside GameSystemBase.IDefaultSerializable.
+    /// </summary>
+    public static class ColossalFramedCodec
     {
-        private readonly IWriter _writer;
+        public const int MaxPayloadBytes = 64 * 1024 * 1024;
 
-        public ColossalKeyedWriter(IWriter writer)
+        public static void WriteFramed<TWriter>(TWriter writer, CivisWorldState state) where TWriter : IWriter
         {
-            _writer = writer;
+            CivisWorldState effective = state ?? new CivisWorldState();
+            using (var ms = new MemoryKeyedStream())
+            {
+                effective.Save(ms);
+                byte[] bytes = ms.ToArray();
+                writer.Write(bytes.Length);
+                for (int i = 0; i < bytes.Length; i++)
+                {
+                    writer.Write(bytes[i]);
+                }
+            }
         }
 
-        public void Write(bool value) => _writer.Write(value);
-        public void Write(byte value) => _writer.Write(value);
-        public void Write(int value) => _writer.Write(value);
-        public void Write(uint value) => _writer.Write(value);
-        public void Write(long value) => _writer.Write(value);
-        public void Write(float value) => _writer.Write(value);
-        public void Write(string value) => _writer.Write(value ?? string.Empty);
-    }
-
-    public sealed class ColossalKeyedReader : IKeyedReader
-    {
-        private readonly IReader _reader;
-
-        public ColossalKeyedReader(IReader reader)
+        public static CivisWorldState ReadFramed<TReader>(TReader reader) where TReader : IReader
         {
-            _reader = reader;
-        }
+            reader.Read(out int length);
+            if (length <= 0 || length > MaxPayloadBytes)
+            {
+                throw new InvalidDataException("Invalid Civis framed payload length: " + length);
+            }
 
-        public void Read(out bool value) => _reader.Read(out value);
-        public void Read(out byte value) => _reader.Read(out value);
-        public void Read(out int value) => _reader.Read(out value);
-        public void Read(out uint value) => _reader.Read(out value);
-        public void Read(out long value) => _reader.Read(out value);
-        public void Read(out float value) => _reader.Read(out value);
-        public void Read(out string value) => _reader.Read(out value);
+            byte[] bytes = new byte[length];
+            for (int i = 0; i < length; i++)
+            {
+                reader.Read(out bytes[i]);
+            }
+
+            using (var ms = new MemoryKeyedStream(bytes))
+            {
+                return CivisWorldState.Load(ms);
+            }
+        }
     }
 }

@@ -128,6 +128,32 @@ namespace Wsii.Civis.Core
             return NextConvoyId++;
         }
 
+        public uint AllocateTreatyId()
+        {
+            while (HasTreatyId(NextTreatyId))
+            {
+                NextTreatyId++;
+            }
+
+            return NextTreatyId++;
+        }
+
+        private bool HasTreatyId(uint treatyId)
+        {
+            foreach (var rel in Relations.Values)
+            {
+                for (int i = 0; i < rel.Treaties.Count; i++)
+                {
+                    if (rel.Treaties[i].TreatyId == treatyId)
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+
         public void AssertAllInvariants()
         {
             Ledger.AssertInvariants();
@@ -701,7 +727,7 @@ namespace Wsii.Civis.Core
             bool loIsSource = rel.Pair.Lo == cmd.SourcePolityId;
             rel.Treaties.Add(new TreatyRecord
             {
-                TreatyId = NextTreatyId++,
+                TreatyId = AllocateTreatyId(),
                 Type = cmd.TreatyType,
                 Status = TreatyStatus.Active,
                 SignedTick = CurrentTick,
@@ -739,7 +765,7 @@ namespace Wsii.Civis.Core
 
             var created = new TreatyRecord
             {
-                TreatyId = NextTreatyId++,
+                TreatyId = AllocateTreatyId(),
                 Type = type,
                 Status = TreatyStatus.Active,
                 SignedTick = CurrentTick,

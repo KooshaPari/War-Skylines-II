@@ -200,7 +200,7 @@ namespace Wsii.Civis.Core
                 var vasRel = world.GetOrCreateRelation(victorId, loserId);
                 vasRel.Treaties.Add(new TreatyRecord
                 {
-                    TreatyId = world.NextTreatyId,
+                    TreatyId = world.AllocateTreatyId(),
                     Type = TreatyType.Vassalage,
                     Status = TreatyStatus.Active,
                     SignedTick = world.CurrentTick,
@@ -227,7 +227,7 @@ namespace Wsii.Civis.Core
 
             rel.Treaties.Add(new TreatyRecord
             {
-                TreatyId = (uint)(rel.Treaties.Count + 2000),
+                TreatyId = world.AllocateTreatyId(),
                 Type = TreatyType.Peace,
                 Status = TreatyStatus.Active,
                 SignedTick = world.CurrentTick,

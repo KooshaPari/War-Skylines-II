@@ -17,13 +17,14 @@ Hosts: `[mac]` is this control surface. `[desk-win]` is native Windows over `ssh
 
 | Check | Host | Verdict | Evidence |
 |---|---|---|---|
+| Core C# headless checks, net10.0 | [mac] | PASS | `PASS Wsii.Civis.Core.Tests checks=435` (hardening branch: includes monotonic `TreatyId`, `MemoryKeyedStream(byte[])`, RTB airfield diversion, `SupplyDepot` fallback, peacetime `TradeConvoy`) |
 | Core C# headless checks, net9.0 | [mac] | PASS | `PASS Wsii.Civis.Core.Tests checks=422` (sonar-fix, mod-build-fix2) |
 | p1r oracle suite | [mac] | PASS | `Ran 107 tests ... OK`, 107/107 (sonar-fix, mod-build-fix2) |
 | Docs schema suite | [mac] | PASS | `Ran 8 tests ... OK`, 8/8 (sonar-fix, mod-build-fix2) |
 | BDD selftest, all slices | [mac] | PASS | `SELFTEST-PASS`; run-slice0 to run-slice4, health, state, god-file, unreachable-health rc=2, checksum-mismatch rc=3 (sonar-fix; land-21 at `86d59fa`) |
 | cs2ctl selftest | [mac] | PASS | `SELFTEST-PASS cs2ctl parsing, launch refusals, and no direct-exe launch path` (mod-build-fix2) |
 | Offline soak, net9.0 | [mac] | PASS | `soak_result: SOAK-PASS` for `civis_soak.py --offline-core --tfm net9.0` (sonar-fix) |
-| Offline soak, net10.0 | [mac] | NOT_RUN | Installed SDK is 9.0.300 and cannot target net10.0 (`NETSDK1045`) (sonar-fix) |
+| Offline soak, net10.0 | [mac] | PASS | `soak_result: SOAK-PASS` (`checks=435`, .NET SDK `10.0.302` on hardening branch) |
 | UI coherence check | [mac] | PASS | `PASS check-coherent-ui files=6 errors=0` (mod-build-fix2) |
 | SonarCloud quality gate, PR #21 | [mac] | PASS | Check conclusion `success`; new-code duplication 0.0%; security rating A; 0 security hotspots (sonar-fix) |
 | net48 C# compile, `Wsii.Civis.Mod` | [desk-win] | PASS | 0 CS errors at `a61584f` (land-23). Two MSB3245 warnings remain (see section 2) |
@@ -51,7 +52,7 @@ System.ArgumentNullException: Value cannot be null. (Parameter 'source')
 
 Build used to stop with `Mod.targets(103,5): error MSB3073 ... ModPostProcessor.exe ... exited with code -1`. C# compilation always succeeded with 0 CS errors.
 
-**Two MSB3245 warnings remain (non-causal, non-fatal):** `Colossal.Entities` and `Colossal.Serialization.Entities` are not in the CS2 `Managed` folder. Neither is referenced by source, and both are dropped from the ILPP `-r` list (ilpp-diagnose). Build succeeds with these warnings after the PDB fix.
+**Two MSB3245 warnings guarded in hardening:** `Colossal.Entities` and `Colossal.Serialization.Entities` are not in the CS2 `Managed` folder; adding `Condition="Exists(...)"` on those `<Reference>` entries in `src/Wsii.Civis.Mod/Wsii.Civis.Mod.csproj` suppresses the warnings cleanly while preserving native `IDefaultSerializable` (`ColossalFramedCodec`) save/load on `CivisSimulationSystem`.
 
 **Earlier hypothesis, now superseded:** the fault was called environmental because a one-class control mod (`WsiiIlppControl`) hit the identical exception. That was consistent with a shared project setting, not proof of environment: the shared cause was `DebugType=none` in the imported configuration. `Wsii.P1H` builds clean because it does not import `Mod.targets` (ilpp-diagnose).
 

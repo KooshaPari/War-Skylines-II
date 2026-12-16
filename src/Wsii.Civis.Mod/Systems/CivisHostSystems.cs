@@ -1,18 +1,20 @@
 using System;
 using System.Collections.Concurrent;
 using System.Reflection;
+using Colossal.Serialization.Entities;
 using Game;
 using Game.Simulation;
 using Unity.Mathematics;
 using Wsii.Civis.Core;
-using Wsii.Civis.Mod.Components;
+using Wsii.Civis.Mod.Persistence;
 
 namespace Wsii.Civis.Mod.Systems
 {
     /// <summary>
     /// Authoritative simulation clock and in-memory CivisWorldState host running at GameSimulation.
+    /// Persists full Civis state natively via IDefaultSerializable and ColossalFramedCodec.
     /// </summary>
-    public sealed partial class CivisSimulationSystem : GameSystemBase
+    public sealed partial class CivisSimulationSystem : GameSystemBase, IDefaultSerializable
     {
         public CivisWorldState State { get; private set; }
         public long SimulationTicks { get; private set; }
@@ -21,9 +23,36 @@ namespace Wsii.Civis.Mod.Systems
         {
             base.OnCreate();
             State = new CivisWorldState();
-            CivisPersistenceBridge.ActiveState = State;
             SyncDynamicWorldSize();
             Mod.Log.Info("CivisSimulationSystem created checksum=" + State.ComputeStateChecksum());
+        }
+
+        public void SetDefaults(Context context)
+        {
+            State = new CivisWorldState();
+            SimulationTicks = 0;
+            SyncDynamicWorldSize();
+        }
+
+        public void Serialize<TWriter>(TWriter writer) where TWriter : IWriter
+        {
+            ColossalFramedCodec.WriteFramed(writer, State ?? new CivisWorldState());
+        }
+
+        public void Deserialize<TReader>(TReader reader) where TReader : IReader
+        {
+            try
+            {
+                CivisWorldState restored = ColossalFramedCodec.ReadFramed(reader);
+                State = restored;
+                SimulationTicks = restored.CurrentTick;
+            }
+            catch (Exception ex)
+            {
+                Mod.Log.Error(ex, "CivisSimulationSystem Deserialize fallback to defaults");
+                State = new CivisWorldState();
+                SimulationTicks = 0;
+            }
         }
 
         protected override void OnUpdate()
@@ -79,7 +108,6 @@ namespace Wsii.Civis.Mod.Systems
             if (restored != null)
             {
                 State = restored;
-                CivisPersistenceBridge.ActiveState = restored;
                 SimulationTicks = restored.CurrentTick;
             }
         }
@@ -143,14 +171,8 @@ namespace Wsii.Civis.Mod.Systems
                 return;
             }
 
-            if (CivisPersistenceBridge.ActiveState != null &&
-                !ReferenceEquals(CivisPersistenceBridge.ActiveState, _simSystem.State))
-            {
-                _simSystem.ReplaceState(CivisPersistenceBridge.ActiveState);
-            }
-
             _simSystem.State.EnsurePlayerPolitySeeded();
-            _simSystem.State.Ledger.AssertInvariants();
+            _simSystem.State.AssertAllInvariants();
             _simSystem.SyncDynamicWorldSize();
 
             var terrain = World.GetOrCreateSystemManaged<TerrainSystem>();
