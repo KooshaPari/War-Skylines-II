@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://phenotype.local/schemas/civis-mvp/god_command.schema.json",
+  "title": "CivisCommandEnvelope",
+  "description": "Idempotent civitas.p1.command v1 envelope admitted via CommandLedger.cs for WorldBox God Toolbar, Diplomacy, Trade, and Unit commands.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "version",
+    "city_id",
+    "command_id",
+    "actor",
+    "expected_revision",
+    "requested_tick",
+    "type",
+    "payload"
+  ],
+  "properties": {
+    "schema": {
+      "type": "string",
+      "const": "civitas.p1.command"
+    },
+    "version": {
+      "type": "integer",
+      "const": 1
+    },
+    "city_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "command_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "description": "Idempotency key enforced by CommandLedger.cs."
+    },
+    "actor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "id"],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": ["player", "delegate", "god"]
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "expected_revision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "requested_tick": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "god.spawn_polity",
+        "god.place_base_site",
+        "god.paint_tile",
+        "god.spawn_unit",
+        "god.whisper_of_war",
+        "god.force_peace",
+        "god.trigger_rebellion",
+        "god.set_relation",
+        "god.set_polity_flags",
+        "diplomacy.propose_treaty",
+        "diplomacy.declare_war",
+        "diplomacy.negotiate_peace",
+        "logistics.dispatch_convoy",
+        "logistics.reroute_convoy",
+        "unit.issue_order"
+      ]
+    },
+    "payload": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "source_polity_id": { "type": "integer", "minimum": 0 },
+        "target_polity_id": { "type": "integer", "minimum": 0 },
+        "site_id": { "type": "integer", "minimum": 1 },
+        "site_type": { "type": "string" },
+        "unit_id": { "type": "integer", "minimum": 1 },
+        "unit_class": { "type": "string" },
+        "order": { "type": "string" },
+        "treaty_type": { "type": "string" },
+        "war_goal_type": { "type": "string" },
+        "tile_x": { "type": "integer", "minimum": 0 },
+        "tile_y": { "type": "integer", "minimum": 0 },
+        "aggression_bp": { "type": "integer", "minimum": 0, "maximum": 10000 },
+        "prefab_id": { "type": "string" }
+      }
+    }
+  }
+}

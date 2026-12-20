@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://phenotype.local/schemas/civis-mvp/polity.schema.json",
+  "title": "CivisPolity",
+  "description": "100% on-map Polity state aligned with KooshaPari/Civis PolityMacroState and p1r integer minor/bp accounting (zero floats).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "polity_id",
+    "name",
+    "polity_type",
+    "hq_site_id",
+    "treasury_minor",
+    "aggression_bp",
+    "legitimacy_milli",
+    "unrest_milli",
+    "cohesion_milli",
+    "color_hex",
+    "flags",
+    "culture_seed",
+    "owned_tiles"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "polity_id": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Canonical Civis PolityId (0 = Player, 1..N = AI Lords, LocalFactions, Raiders)."
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "polity_type": {
+      "type": "string",
+      "enum": ["Player", "Lord", "LocalFaction", "Raider"]
+    },
+    "hq_site_id": {
+      "type": ["integer", "null"],
+      "minimum": 1,
+      "description": "Physical MainHQ BaseSite ID on the CS2 map (null if HQ razed/stateless)."
+    },
+    "treasury_minor": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Integer minor units (100 minor = 1 credit; zero floats)."
+    },
+    "aggression_bp": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10000,
+      "description": "WorldBox AI aggression slider in basis points (0..10000)."
+    },
+    "legitimacy_milli": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000
+    },
+    "unrest_milli": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000
+    },
+    "cohesion_milli": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000
+    },
+    "color_hex": {
+      "type": "string",
+      "pattern": "^#[0-9A-Fa-f]{6}$",
+      "description": "6-digit RGB hex color (no 8-digit hex alpha for Coherent Chrome-49 safety)."
+    },
+    "flags": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ai_enabled",
+        "infinite_supply",
+        "diplomacy_locked",
+        "invulnerable",
+        "trade_enabled"
+      ],
+      "properties": {
+        "ai_enabled": { "type": "boolean" },
+        "infinite_supply": { "type": "boolean" },
+        "diplomacy_locked": { "type": "boolean" },
+        "invulnerable": { "type": "boolean" },
+        "trade_enabled": { "type": "boolean" }
+      }
+    },
+    "culture_seed": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Deterministic seed for 4-axis Civis N2 CultureProfile."
+    },
+    "owned_tiles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["x", "y"],
+        "properties": {
+          "x": { "type": "integer", "minimum": 0 },
+          "y": { "type": "integer", "minimum": 0 }
+        }
+      }
+    }
+  }
+}

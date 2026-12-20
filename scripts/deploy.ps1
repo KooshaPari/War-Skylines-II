@@ -2,7 +2,7 @@
 param(
     [string]$Source = (Join-Path $PSScriptRoot '..\artifacts\Release'),
     [string]$ModsRoot = (Join-Path $env:USERPROFILE 'AppData\LocalLow\Colossal Order\Cities Skylines II\Mods'),
-    [string]$Name = 'WsiiP1H'
+    [string]$Name = '.WsiiP1H'
 )
 
 $ErrorActionPreference = 'Stop'

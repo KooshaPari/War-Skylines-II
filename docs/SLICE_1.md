@@ -66,8 +66,8 @@ Log written by the deployed mod inside the real game process:
 
 ```
 2026-11-25T12:23:49.200Z [WsiiP1H] OnLoad enter
-2026-11-25T12:23:49.203Z [WsiiP1H] mod-dir C:/Users/koosh/AppData/LocalLow/Colossal Order/Cities Skylines II\Mods\WsiiP1H exists=True
-2026-11-25T12:23:49.204Z [WsiiP1H] log-path C:/Users/koosh/AppData/LocalLow/Colossal Order/Cities Skylines II\Mods\WsiiP1H\p1h.log
+2026-11-25T12:23:49.203Z [WsiiP1H] mod-dir <USERPROFILE>/AppData/LocalLow/Colossal Order/Cities Skylines II\Mods\WsiiP1H exists=True
+2026-11-25T12:23:49.204Z [WsiiP1H] log-path <USERPROFILE>/AppData/LocalLow/Colossal Order/Cities Skylines II\Mods\WsiiP1H\p1h.log
 2026-11-25T12:23:49.207Z [WsiiP1H] admit id=cmd-1 type=noop result=Accepted:ok
 2026-11-25T12:23:49.208Z [WsiiP1H] admit id=cmd-1 type=noop result=Replayed:duplicate-id
 2026-11-25T12:23:49.209Z [WsiiP1H] admit id=cmd-1 type=noop result=Rejected:payload-conflict:cmd-1
