@@ -6,3 +6,4 @@ artifacts/
 p1h.log
 __pycache__/
 *.pyc
+.wsii-archive/
