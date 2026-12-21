@@ -378,26 +378,38 @@ namespace Wsii.Civis.Core
             _writer = new BinaryWriter(_stream, Encoding.UTF8, leaveOpen: true);
         }
 
+        public MemoryKeyedStream(byte[] existingBytes)
+        {
+            if (existingBytes == null)
+            {
+                throw new ArgumentNullException(nameof(existingBytes));
+            }
+
+            _stream = new MemoryStream(existingBytes, writable: false);
+            _writer = null;
+            _reader = new BinaryReader(_stream, Encoding.UTF8, leaveOpen: true);
+        }
+
         public void ResetForRead()
         {
-            _writer.Flush();
+            _writer?.Flush();
             _stream.Position = 0;
             _reader = new BinaryReader(_stream, Encoding.UTF8, leaveOpen: true);
         }
 
         public byte[] ToArray()
         {
-            _writer.Flush();
+            _writer?.Flush();
             return _stream.ToArray();
         }
 
-        public void Write(bool value) => _writer.Write(value);
-        public void Write(byte value) => _writer.Write(value);
-        public void Write(int value) => _writer.Write(value);
-        public void Write(uint value) => _writer.Write(value);
-        public void Write(long value) => _writer.Write(value);
-        public void Write(float value) => _writer.Write(value);
-        public void Write(string value) => _writer.Write(value ?? string.Empty);
+        public void Write(bool value) => EnsureWriter().Write(value);
+        public void Write(byte value) => EnsureWriter().Write(value);
+        public void Write(int value) => EnsureWriter().Write(value);
+        public void Write(uint value) => EnsureWriter().Write(value);
+        public void Write(long value) => EnsureWriter().Write(value);
+        public void Write(float value) => EnsureWriter().Write(value);
+        public void Write(string value) => EnsureWriter().Write(value ?? string.Empty);
 
         public void Read(out bool value) => value = EnsureReader().ReadBoolean();
         public void Read(out byte value) => value = EnsureReader().ReadByte();
@@ -406,6 +418,16 @@ namespace Wsii.Civis.Core
         public void Read(out long value) => value = EnsureReader().ReadInt64();
         public void Read(out float value) => value = EnsureReader().ReadSingle();
         public void Read(out string value) => value = EnsureReader().ReadString();
+
+        private BinaryWriter EnsureWriter()
+        {
+            if (_writer == null)
+            {
+                throw new InvalidOperationException("MemoryKeyedStream is read-only.");
+            }
+
+            return _writer;
+        }
 
         private BinaryReader EnsureReader()
         {
@@ -420,7 +442,7 @@ namespace Wsii.Civis.Core
         public void Dispose()
         {
             _reader?.Dispose();
-            _writer.Dispose();
+            _writer?.Dispose();
             _stream.Dispose();
         }
     }

@@ -32,6 +32,12 @@ namespace Wsii.Civis.Mod
             .SetLogStackTrace(false)
             .SetShowsStackTraceAboveLevels(Level.Error);
 
+        static Mod()
+        {
+            Log.keepStreamOpen = true;
+            Log.SetEffectiveness(Level.Info);
+        }
+
         public static string ModDirectory { get; private set; }
 
         public void OnLoad(UpdateSystem updateSystem)
@@ -57,7 +63,7 @@ namespace Wsii.Civis.Mod
                 updateSystem.UpdateAt<CivisTestBridgeSystem>(SystemUpdatePhase.UIUpdate);
                 updateSystem.UpdateAt<CivisTestBridgeSystem>(SystemUpdatePhase.ModificationEnd);
 
-                Log.Info("OnLoad exit systems=10");
+                Log.Info("OnLoad exit systems=11");
             }
             catch (Exception ex)
             {

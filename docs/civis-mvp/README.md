@@ -39,14 +39,42 @@ This sprint pack is grounded in direct code-level audits of five repositories/ar
 Run these from the root of `KooshaPari/War-Skylines-II`:
 
 ```bash
-# 1. Validate Civis MVP zipset schemas, fixtures, Gherkin, and PERT DAG
+# 1. Validate Civis MVP Core C# tests + 500-tick continuous soak (net10.0 offline)
+DOTNET_CLI_HOME=/tmp/dotnet-home DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1 GIT_CONFIG_GLOBAL=/dev/null dotnet run --project tests/Wsii.Civis.Core.Tests/Wsii.Civis.Core.Tests.csproj -p:CivisCoreTfm=net10.0 -p:RestoreIgnoreFailedSources=true -p:EnableSourceControlManagerQueries=false
+python3 tools/civis_soak.py --offline-core --tfm net10.0
+
+# 2. Validate Coherent GT Chrome-49 UI rules & 1:1 C#<->TS binding parity
+node src/Wsii.Civis.UI/scripts/check-coherent-ui.mjs
+node --test src/Wsii.Civis.UI/tests/coherent-ui.test.mjs
+
+# 3. Validate live BDD CLI runner & schema/PERT DAG/p1r/cs2ctl guardrails
+python3 tools/selftest-civis-bdd.py
 python3 -m unittest discover -s docs/civis-mvp/tests -t docs/civis-mvp/tests -v
-
-# 2. Validate existing p1r offline semantic prototype (107 tests)
 python3 -m unittest discover -s p1r/tests -t p1r
-
-# 3. Validate cs2ctl no-direct-launch guardrail
 python3 tools/selftest-cs2ctl.py
+python3 tools/selftest-gus.py
+```
+
+---
+
+## Implementation Status & `[desk-win]` Bring-Up Runbook
+
+- **Merged PR chain on `main`:** `#1` (sprint pack & WBS `0.1`), `#4` (Slice 0 scaffold & `:8643` bridge), `#10` (Slice 1 diplomacy & Chrome-49 UI), `#11`/`#12` (land combat, FIFO & convoys), `#13`/`#15` (littoral navy & host systems), `#17` (air core), `#19` (Lord AI planner), `#21` (SonarCloud-clean soak harness), `#22`/`#23` (`net48` adapters), `#24` (`netstandard2.1` core target), `#25` & `2969710` (portable PDB ILPP fix & [`VERIFICATION_LEDGER.md`](./VERIFICATION_LEDGER.md)).
+- **`[mac]` status:** Offline Core (`Wsii.Civis.Core.Tests`), `p1r`, JSON schemas/PERT DAG, Coherent Chrome-49 lint/tests, `civis_soak.py --offline-core`, `selftest-civis-bdd.py`, `selftest-cs2ctl.py`, and `selftest-gus.py` all pass.
+- **`[desk-win]` bring-up (`ssh desk`, run in Windows PowerShell at repo root):**
+
+```powershell
+# 1. Build net48 Core + ILPP Release Mod, run tests, deploy to Mods\WsiiCivis with :8643 test bridge enabled
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\verify-civis-desk.ps1 -Deploy -BuildUI -EnableTestBridge
+
+# 2. Launch CS2 through Steam + Paradox launcher (never bypass cs2ctl.py)
+py tools\cs2ctl.py launch
+py tools\cs2ctl.py await-mod --timeout 180
+py tools\cs2ctl.py play
+
+# 3. Run live BDD slices & 3x-speed continuous soak over 127.0.0.1:8643
+py tools\civis_bdd_runner.py run-slice4
+py tools\civis_soak.py --live-bridge --samples 10 --interval 1.0
 ```
 
 ---

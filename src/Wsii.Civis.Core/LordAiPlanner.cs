@@ -60,7 +60,8 @@ namespace Wsii.Civis.Core
             string ownerKey = "polity:" + polityId;
 
             // 1. Peacetime & wartime internal logistics: keep own forward sites supplied via physical convoys
-            if (polity.HqSiteId != 0 && world.Sites.TryGetValue(polity.HqSiteId, out var hqSite) && hqSite.HealthBp > 0)
+            var resupplySources = CollectResupplySources(world, polity);
+            if (resupplySources.Count > 0)
             {
                 var ownedSiteIds = new List<uint>();
                 foreach (var s in world.Sites.Values)
@@ -80,35 +81,32 @@ namespace Wsii.Civis.Core
                         continue;
                     }
 
-                    string goodToSend = null;
-                    if (world.Inventory.QuantityAtSite(hqSite.SiteId, "small_arms_ammo") >= 10)
+                    for (int srcIdx = 0; srcIdx < resupplySources.Count; srcIdx++)
                     {
-                        goodToSend = "small_arms_ammo";
-                    }
-                    else if (world.Inventory.QuantityAtSite(hqSite.SiteId, "fuel") >= 10)
-                    {
-                        goodToSend = "fuel";
-                    }
-                    else if (world.Inventory.QuantityAtSite(hqSite.SiteId, "food") >= 10)
-                    {
-                        goodToSend = "food";
-                    }
-
-                    if (goodToSend != null
-                        && world.Routes.FindShortestPath(hqSite.SiteId, destSiteId, out var path, out int totalTicks))
-                    {
-                        long escrow = ConvoyService.QuoteEscrowMinor(path.Count, totalTicks);
-                        if (world.Ledger.Balance(ownerKey, "cash") >= escrow)
+                        uint originSiteId = resupplySources[srcIdx];
+                        if (originSiteId == destSiteId)
                         {
-                            var convoy = ConvoyService.DispatchSupplyConvoy(world, polityId, hqSite.SiteId, destSiteId, goodToSend, 10);
-                            decisions.Add(new LordAiDecision
+                            continue;
+                        }
+
+                        string goodToSend = PickFirstAvailableGood(world, originSiteId, 10, "small_arms_ammo", "fuel", "food");
+                        if (goodToSend != null
+                            && world.Routes.FindShortestPath(originSiteId, destSiteId, out var path, out int totalTicks))
+                        {
+                            long escrow = ConvoyService.QuoteEscrowMinor(path.Count, totalTicks);
+                            if (world.Ledger.Balance(ownerKey, "cash") >= escrow)
                             {
-                                PolityId = polityId,
-                                Action = "dispatch_resupply",
-                                TargetPolityId = polityId,
-                                TargetSiteId = destSiteId,
-                                Detail = "convoy:" + convoy.ConvoyId + ":" + goodToSend
-                            });
+                                var convoy = ConvoyService.DispatchSupplyConvoy(world, polityId, originSiteId, destSiteId, goodToSend, 10);
+                                decisions.Add(new LordAiDecision
+                                {
+                                    PolityId = polityId,
+                                    Action = "dispatch_resupply",
+                                    TargetPolityId = polityId,
+                                    TargetSiteId = destSiteId,
+                                    Detail = "convoy:" + convoy.ConvoyId + ":" + goodToSend
+                                });
+                                break;
+                            }
                         }
                     }
                 }
@@ -145,7 +143,7 @@ namespace Wsii.Civis.Core
                     {
                         rel.Treaties.Add(new TreatyRecord
                         {
-                            TreatyId = (uint)(rel.Treaties.Count + 3000 + world.Relations.Count),
+                            TreatyId = world.AllocateTreatyId(),
                             Type = TreatyType.Trade,
                             Status = TreatyStatus.Active,
                             SignedTick = world.CurrentTick
@@ -159,6 +157,66 @@ namespace Wsii.Civis.Core
                             TargetSiteId = other.HqSiteId,
                             Detail = "treaty:Trade"
                         });
+                    }
+                }
+            }
+
+            // 2b. Peacetime automated TradeConvoy dispatch to trading neighbors
+            if (tradeEnabled && polity.HqSiteId != 0
+                && world.Sites.TryGetValue(polity.HqSiteId, out var sellerHq)
+                && sellerHq.OwnerPolityId == polityId
+                && sellerHq.HealthBp > 0)
+            {
+                var otherIds = new List<uint>(world.Polities.Keys);
+                for (int i = 0; i < otherIds.Count; i++)
+                {
+                    uint otherId = otherIds[i];
+                    if (otherId == polityId || !world.Polities.TryGetValue(otherId, out var other))
+                    {
+                        continue;
+                    }
+
+                    if (other.Type == PolityType.Raider
+                        || (other.Flags & PolityFlags.TradeEnabled) == 0
+                        || other.HqSiteId == 0
+                        || !world.Sites.TryGetValue(other.HqSiteId, out var buyerHq)
+                        || buyerHq.HealthBp <= 0)
+                    {
+                        continue;
+                    }
+
+                    var rel = world.GetOrCreateRelation(polityId, otherId);
+                    if ((rel.State != DiplomaticState.Cooperative && rel.State != DiplomaticState.Alliance)
+                        || !HasActiveTreaty(rel, TreatyType.Trade)
+                        || HasActiveTradeConvoyBetween(world, polityId, otherId))
+                    {
+                        continue;
+                    }
+
+                    string tradeGood = PickFirstAvailableGood(world, sellerHq.SiteId, 20, "industrial_goods", "food");
+                    if (tradeGood != null
+                        && world.Routes.FindShortestPath(sellerHq.SiteId, buyerHq.SiteId, out var path, out int totalTicks))
+                    {
+                        long escrow = ConvoyService.QuoteEscrowMinor(path.Count, totalTicks);
+                        if (world.Ledger.Balance("polity:" + otherId, "cash") >= escrow)
+                        {
+                            var convoy = ConvoyService.DispatchTradeConvoy(
+                                world,
+                                polityId,
+                                otherId,
+                                sellerHq.SiteId,
+                                buyerHq.SiteId,
+                                tradeGood,
+                                10);
+                            decisions.Add(new LordAiDecision
+                            {
+                                PolityId = polityId,
+                                Action = "dispatch_trade",
+                                TargetPolityId = otherId,
+                                TargetSiteId = buyerHq.SiteId,
+                                Detail = "convoy:" + convoy.ConvoyId + ":" + tradeGood
+                            });
+                        }
                     }
                 }
             }
@@ -335,12 +393,66 @@ namespace Wsii.Civis.Core
             return decisions;
         }
 
+        private static List<uint> CollectResupplySources(CivisWorldState world, PolityState polity)
+        {
+            var sources = new List<uint>();
+            if (polity.HqSiteId != 0
+                && world.Sites.TryGetValue(polity.HqSiteId, out var hqSite)
+                && hqSite.OwnerPolityId == polity.PolityId
+                && hqSite.HealthBp > 0)
+            {
+                sources.Add(hqSite.SiteId);
+            }
+
+            foreach (var s in world.Sites.Values)
+            {
+                if (s.OwnerPolityId == polity.PolityId
+                    && s.Type == SiteType.SupplyDepot
+                    && s.HealthBp > 0
+                    && s.SiteId != polity.HqSiteId)
+                {
+                    sources.Add(s.SiteId);
+                }
+            }
+
+            return sources;
+        }
+
+        private static string PickFirstAvailableGood(CivisWorldState world, uint siteId, int minQuantity, params string[] goods)
+        {
+            for (int i = 0; i < goods.Length; i++)
+            {
+                if (world.Inventory.QuantityAtSite(siteId, goods[i]) >= minQuantity)
+                {
+                    return goods[i];
+                }
+            }
+
+            return null;
+        }
+
         private static bool HasActiveSupplyConvoyTo(CivisWorldState world, uint destSiteId)
         {
             foreach (var c in world.Convoys.Values)
             {
                 if (c.Kind == SliceConvoyKind.Supply
                     && c.DestSiteId == destSiteId
+                    && (c.Status == ConvoyStatus.InTransit || c.Status == ConvoyStatus.Held))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static bool HasActiveTradeConvoyBetween(CivisWorldState world, uint sellerPolityId, uint buyerPolityId)
+        {
+            foreach (var c in world.Convoys.Values)
+            {
+                if (c.Kind == SliceConvoyKind.Trade
+                    && c.OwnerPolityId == sellerPolityId
+                    && c.CounterpartyPolityId == buyerPolityId
                     && (c.Status == ConvoyStatus.InTransit || c.Status == ConvoyStatus.Held))
                 {
                     return true;

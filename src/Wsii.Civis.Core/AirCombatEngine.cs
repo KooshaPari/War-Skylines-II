@@ -409,34 +409,12 @@ namespace Wsii.Civis.Core
                 && airfield.OwnerPolityId == airUnit.PolityId
                 && airfield.HealthBp > 0)
             {
-                if (!infiniteSupply)
+                if (TryRearmAtAirfield(world, airUnit, airfield, infiniteSupply, airMunitionsQty, fuelQty))
                 {
-                    if (world.Inventory.QuantityAtSite(airfield.SiteId, "air_munitions") < airMunitionsQty
-                        || world.Inventory.QuantityAtSite(airfield.SiteId, "fuel") < fuelQty)
-                    {
-                        return false;
-                    }
-
-                    if (airMunitionsQty > 0
-                        && !ConvoyService.ConsumeSiteCombatSupply(world, airfield.SiteId, "air_munitions", airMunitionsQty))
-                    {
-                        return false;
-                    }
-
-                    if (fuelQty > 0
-                        && !ConvoyService.ConsumeSiteCombatSupply(world, airfield.SiteId, "fuel", fuelQty))
-                    {
-                        return false;
-                    }
+                    return true;
                 }
 
-                airUnit.WorldPosition = airfield.WorldPosition;
-                airUnit.AmmoBp = CivisConstants.BasisPointsMax;
-                airUnit.SupplyBp = CivisConstants.BasisPointsMax;
-                airUnit.Order = UnitOrder.Hold;
-                world.Events.Add("air.rtb.rearmed.v1:" + airUnitId);
-                world.AssertAllInvariants();
-                return true;
+                return TryDivertAndRearm(world, airUnit, infiniteSupply, airMunitionsQty, fuelQty);
             }
 
             if (world.Units.TryGetValue(airUnit.HomeSiteId, out var carrier)
@@ -462,7 +440,78 @@ namespace Wsii.Civis.Core
                 return true;
             }
 
+            return TryDivertAndRearm(world, airUnit, infiniteSupply, airMunitionsQty, fuelQty);
+        }
+
+        private static bool TryDivertAndRearm(
+            CivisWorldState world,
+            UnitGroupState airUnit,
+            bool infiniteSupply,
+            int airMunitionsQty,
+            int fuelQty)
+        {
+            foreach (var candidate in world.Sites.Values)
+            {
+                if (candidate.SiteId == airUnit.HomeSiteId
+                    || candidate.Type != SiteType.Airfield
+                    || candidate.OwnerPolityId != airUnit.PolityId
+                    || candidate.HealthBp <= 0)
+                {
+                    continue;
+                }
+
+                if (TryRearmAtAirfield(world, airUnit, candidate, infiniteSupply, airMunitionsQty, fuelQty, updateHomeAndEmitDivert: true))
+                {
+                    return true;
+                }
+            }
+
             return false;
+        }
+
+        private static bool TryRearmAtAirfield(
+            CivisWorldState world,
+            UnitGroupState airUnit,
+            BaseSiteState airfield,
+            bool infiniteSupply,
+            int airMunitionsQty,
+            int fuelQty,
+            bool updateHomeAndEmitDivert = false)
+        {
+            if (!infiniteSupply)
+            {
+                if (world.Inventory.QuantityAtSite(airfield.SiteId, "air_munitions") < airMunitionsQty
+                    || world.Inventory.QuantityAtSite(airfield.SiteId, "fuel") < fuelQty)
+                {
+                    return false;
+                }
+
+                if (airMunitionsQty > 0
+                    && !ConvoyService.ConsumeSiteCombatSupply(world, airfield.SiteId, "air_munitions", airMunitionsQty))
+                {
+                    return false;
+                }
+
+                if (fuelQty > 0
+                    && !ConvoyService.ConsumeSiteCombatSupply(world, airfield.SiteId, "fuel", fuelQty))
+                {
+                    return false;
+                }
+            }
+
+            if (updateHomeAndEmitDivert)
+            {
+                airUnit.HomeSiteId = airfield.SiteId;
+                world.Events.Add("air.rtb.diverted.v1:" + airUnit.UnitId + ":" + airfield.SiteId);
+            }
+
+            airUnit.WorldPosition = airfield.WorldPosition;
+            airUnit.AmmoBp = CivisConstants.BasisPointsMax;
+            airUnit.SupplyBp = CivisConstants.BasisPointsMax;
+            airUnit.Order = UnitOrder.Hold;
+            world.Events.Add("air.rtb.rearmed.v1:" + airUnit.UnitId);
+            world.AssertAllInvariants();
+            return true;
         }
 
         private static void UpdateSubEntities(UnitGroupState unit)
